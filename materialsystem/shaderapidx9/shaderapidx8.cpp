@@ -1795,10 +1795,12 @@ private:
 	struct DelayedConstants_t
 	{
 		int iPixelShaderFogParams;
+		int iPixelShaderFogParams_CSGO;
 
 		void Invalidate( void )
 		{
 			iPixelShaderFogParams = -1;
+			iPixelShaderFogParams_CSGO = -1;
 		}
 		DelayedConstants_t( void ) { this->Invalidate(); }
 	};
@@ -5956,8 +5958,11 @@ void CShaderAPIDx8::ApplyFogMode( ShaderFogMode_t fogMode, bool bSRGBWritesEnabl
 			FogMode( MATERIAL_FOG_NONE );
 		}
 
+		// TODO: can they both be called at once? they shouldn't if so
 		if( m_DelayedShaderConstants.iPixelShaderFogParams != -1 )
 			SetPixelShaderFogParams( m_DelayedShaderConstants.iPixelShaderFogParams, fogMode );
+		if( m_DelayedShaderConstants.iPixelShaderFogParams_CSGO != -1 )
+			SetPixelShaderFogParams_CSGO( m_DelayedShaderConstants.iPixelShaderFogParams_CSGO, fogMode );
 
 		return;
 	}
@@ -5971,8 +5976,11 @@ void CShaderAPIDx8::ApplyFogMode( ShaderFogMode_t fogMode, bool bSRGBWritesEnabl
 		FogMode( m_SceneFogMode );
 	}
 
+	// TODO: can they both be called at once? they shouldn't if so
 	if( m_DelayedShaderConstants.iPixelShaderFogParams != -1 )
 		SetPixelShaderFogParams( m_DelayedShaderConstants.iPixelShaderFogParams, fogMode );
+	if( m_DelayedShaderConstants.iPixelShaderFogParams_CSGO != -1 )
+		SetPixelShaderFogParams_CSGO( m_DelayedShaderConstants.iPixelShaderFogParams_CSGO, fogMode );
 
 	switch( fogMode )
 	{
@@ -13057,7 +13065,7 @@ void CShaderAPIDx8::SetPixelShaderFogParams( int reg )
 
 void CShaderAPIDx8::SetPixelShaderFogParams_CSGO( int reg, ShaderFogMode_t fogMode )
 {
-	m_DelayedShaderConstants.iPixelShaderFogParams = reg; //save it off in case the ShaderFogMode_t disables fog. We only find out later.
+	m_DelayedShaderConstants.iPixelShaderFogParams_CSGO = reg; //save it off in case the ShaderFogMode_t disables fog. We only find out later.
 	float fogParams[4];
 
 	MaterialFogMode_t pixelFogMode = GetSceneFogMode();
