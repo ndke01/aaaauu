@@ -433,12 +433,16 @@ struct FlashlightState_t
 		m_flShadowDepthBias = 0.0005f;
 		m_flShadowJitterSeed = 0.0f;
 		m_flShadowAtten = 0.0f;
+		m_nShadowQuality = 0;
+
 		m_bScissor = false; 
 		m_nLeft = -1;
 		m_nTop = -1;
 		m_nRight = -1;
 		m_nBottom = -1;
-		m_nShadowQuality = 0;
+
+		m_fBrightnessScale = 1.0f;
+		m_pSpotlightTexture = NULL;
 	}
 
 	Vector m_vecLightOrigin;
@@ -451,6 +455,7 @@ struct FlashlightState_t
 	float m_fLinearAtten;
 	float m_fConstantAtten;
 	float m_Color[4];
+	float m_fBrightnessScale;
 	ITexture *m_pSpotlightTexture;
 	int m_nSpotlightTextureFrame;
 
