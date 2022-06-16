@@ -1,9 +1,7 @@
-//========= Copyright Valve Corporation, All rights reserved. ============//
+//======= Copyright (c) 1996-2009, Valve Corporation, All rights reserved. ======
 //
-// Purpose: 
 //
-// $NoKeywords: $
-//=============================================================================//
+//===============================================================================
 
 #include "cbase.h"
 #include "rope.h"
@@ -288,6 +286,11 @@ void CRopeKeyframe::ActivateEndDirectionConstraints( bool bEnable )
 	}
 }
 
+
+void CRopeKeyframe::PrecacheShakeRopes()
+{
+	PrecacheEffect( "ShakeRopes" );
+}
 
 void CRopeKeyframe::ShakeRopes( const Vector &vCenter, float flRadius, float flMagnitude )
 {

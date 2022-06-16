@@ -99,7 +99,7 @@ bool CPetTool::Init( )
 	CreateInterfaceFn factory;
 	enginetools->GetClientFactory( factory );
 	IParticleSystemQuery *pQuery = (IParticleSystemQuery*)factory( PARTICLE_SYSTEM_QUERY_INTERFACE_VERSION, NULL );
-	g_pParticleSystemMgr->Init( pQuery );
+	g_pParticleSystemMgr->Init( pQuery, true );
 	// tell particle mgr to add the default simulation + rendering ops
 	g_pParticleSystemMgr->AddBuiltinSimulationOperators();
 	g_pParticleSystemMgr->AddBuiltinRenderingOperators();
@@ -117,6 +117,13 @@ void CPetTool::Shutdown()
 	m_RecentFiles.SaveToRegistry( GetRegistryName() );
 
 	BaseClass::Shutdown();
+}
+
+
+//-----------------------------------------------------------------------------
+bool UTIL_IsDedicatedServer( void )
+{
+	return false;
 }
 
 
