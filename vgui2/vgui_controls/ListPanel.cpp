@@ -2957,6 +2957,14 @@ void ListPanel::SetItemVisible(int itemID, bool state)
 	}
 }
 
+void ListPanel::SetAllVisible( bool state )
+{
+	FOR_EACH_LL( m_DataItems, i)
+	{
+		SetItemVisible( i, state );
+	}
+}
+
 
 //-----------------------------------------------------------------------------
 // Is the item visible?

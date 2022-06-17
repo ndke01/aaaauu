@@ -3304,10 +3304,6 @@ void CMatSystemSurface::PaintTraverseEx(VPANEL panel, bool paintPopups /*= false
 		{
 			VPROF( "CMatSystemSurface::PaintTraverse popups loop" );
 			int popups = GetPopupCount();
-			if ( popups > 254 )
-			{
-				Warning( "Too many popups! Rendering will be bad!\n" );
-			}
 
 			// HACK! Using stencil ref 254 so drag/drop helper can use 255.
 			int nStencilRef = 254;
@@ -3329,6 +3325,10 @@ void CMatSystemSurface::PaintTraverseEx(VPANEL panel, bool paintPopups /*= false
 
 				// set our z position
 				pRenderContext->SetStencilReferenceValue( bIsTopmostPopup ? 255 : nStencilRef );
+				if ( nStencilRef < 1 )
+				{
+					Warning( "Too many popups! Rendering will be bad!\n" );
+				}
 				--nStencilRef;
 
 				m_flZPos = ((float)(i) / (float)popups);

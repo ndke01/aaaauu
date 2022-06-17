@@ -185,6 +185,7 @@ public:
 	virtual int		GetHistoryMenuItemCount( int whichMenu );
 	void			AddToSearchHistory( char const *str );
 	void			SetTypeDictionary( CDmeEditorTypeDictionary *pDict );
+	void			SetSortAttributesByName( bool bSortAttributesByName );
 
 	MESSAGE_FUNC_CHARPTR( OnNavSearch, "OnNavigateSearch", text );
 
@@ -413,6 +414,8 @@ protected:
 	vgui::HCursor							m_hDragCopyCursor;
 	vgui::HCursor							m_hDragLinkCursor;
 	vgui::HCursor							m_hDragMoveCursor;
+
+	bool									m_bSortAttributesByName;
 };
 
 

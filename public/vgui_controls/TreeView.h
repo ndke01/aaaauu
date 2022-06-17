@@ -71,6 +71,7 @@ public:
 	// returns the id of the currently selected item, -1 if nothing is selected
 	virtual int GetSelectedItemCount() const;
 	virtual int GetFirstSelectedItem() const;
+	virtual int GetSelectedItem( int nSelectionIndex ) const;
 	virtual void GetSelectedItems( CUtlVector< int >& list );
 	virtual void GetSelectedItemData( CUtlVector< KeyValues * >& list );
 
@@ -142,6 +143,11 @@ public:
 	bool		IsMultipleItemDragEnabled() const;
 
 	int			FindItemUnderMouse( int mx, int my );
+
+	// Use these until they return InvalidItemID to iterate all the items.
+	virtual int FirstItem() const;
+	virtual int NextItem( int iItem ) const;
+	virtual int InvalidItemID() const;
 
 protected:
 	// functions to override

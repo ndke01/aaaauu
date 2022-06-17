@@ -190,6 +190,8 @@ protected:
 	// optimization, return true if this control has any user config settings
 	virtual bool HasUserConfigSettings();
 
+	virtual void GetSizerClientArea(int &x, int &y, int &wide, int &tall);
+
 private:
 	MESSAGE_FUNC_CHARPTR( InternalSetTitle, "SetTitle", text );
 	MESSAGE_FUNC( InternalFlashWindow, "FlashWindow" );

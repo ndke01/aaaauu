@@ -76,6 +76,8 @@ public:
 	const char *GetTypeString() const;
 	template< class T > bool IsA() const;
 
+	bool IsStandard() const;
+
 	// Returns the name. NOTE: The utlsymbol
 	// can be turned into a string by using g_pDataModel->String();
 	const char *GetName() const;
@@ -129,6 +131,7 @@ public:
 	// Serialization
 	bool	Serialize( CUtlBuffer &buf ) const;
 	bool	Unserialize( CUtlBuffer &buf );
+	bool    IsIdenticalToSerializedValue( CUtlBuffer &buf ) const;
 
 	// Serialization of a single element. 
 	// First version of UnserializeElement adds to tail if it worked

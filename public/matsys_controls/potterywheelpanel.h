@@ -24,6 +24,7 @@ class IManipulator;
 class CPotteryWheelManip;
 class CBaseManipulator;
 class CTransformManipulator;
+class CRotationManipulator;
 class CDmxElement;
 
 namespace vgui
@@ -51,6 +52,7 @@ public:
 
 	virtual void OnKeyCodePressed ( vgui::KeyCode code );
 	virtual void OnKeyCodeReleased( vgui::KeyCode code );
+	virtual void OnMouseDoublePressed( vgui::MouseCode code );
 	virtual void OnMousePressed ( vgui::MouseCode code );
 	virtual void OnMouseReleased( vgui::MouseCode code );
 	virtual void OnCursorMoved( int x, int y );
@@ -68,6 +70,7 @@ public:
 	void SetBackgroundColor( int r, int g, int b );
 	void SetBackgroundColor( const Color& c );
 	const Color& GetBackgroundColor() const;
+	void SetGridColor( int r, int g, int b );
 
 	// Light probe
 	void SetLightProbe( CDmxElement *pLightProbe );
@@ -82,6 +85,10 @@ public:
 	void ResetCameraPivot( void );
 	void ComputeCameraTransform( matrix3x4_t *pWorldToCamera );
 	void UpdateCameraTransform();
+	virtual void ResetView();
+
+	// Allow the parent to be notified of mouse actions
+	void SetParentMouseNotify( bool bParentMouseNotify );
 
 private:
 	// Inherited classes must implement this
@@ -152,8 +159,10 @@ private:
 	Vector4D m_vecAmbientCube[6];
 
 	Color m_ClearColor;
+	Color m_GridColor;
+
 	Vector					m_vecCameraOffset;
-	CTransformManipulator	*m_pCameraRotate;
+	CRotationManipulator	*m_pCameraRotate;
 	CTransformManipulator	*m_pCameraTranslate;
 	CBaseManipulator		*m_pCameraZoom;
 	CPotteryWheelManip		*m_pLightManip;
@@ -162,6 +171,7 @@ private:
 	int m_xoffset, m_yoffset;
 
 	bool	m_bHasLightProbe : 1;
+	bool    m_bParentMouseNotify : 1;
 
 	CPanelAnimationVar( bool, m_bUseParentBG, "useparentbg", "0" );
 };

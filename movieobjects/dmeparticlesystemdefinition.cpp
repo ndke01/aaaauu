@@ -173,6 +173,46 @@ void CDmeParticleFunction::MarkNewInstance()
 	m_bSkipNextResolve = true;
 }
 
+// Remove all attributes from the element that are either:
+// A) Not in the unpack structure (eg. stale)
+// B) Equal to their default value
+static void CompactElement( CDmElement *pElement, const DmxElementUnpackStructure_t *pUnpack )
+{
+	CDmAttribute *pNext;
+	for( CDmAttribute *pAttr = pElement->FirstAttribute(); pAttr; pAttr = pNext )
+	{
+		pNext = pAttr->NextAttribute();
+		if ( pAttr->IsStandard() || pAttr->IsFlagSet( FATTRIB_EXTERNAL ) )
+			continue;
+
+		const DmxElementUnpackStructure_t *pFoundUnpack = NULL;
+		for ( const DmxElementUnpackStructure_t *pTrav = pUnpack; pTrav->m_pAttributeName; ++pTrav )
+		{
+			if ( !Q_stricmp( pTrav->m_pAttributeName, pAttr->GetName() ) )
+			{
+				pFoundUnpack = pTrav;
+				break;
+			}
+		}
+
+		if ( !pFoundUnpack )
+		{
+			// wasn't found in the unpack - attribute is stale
+			pElement->RemoveAttributeByPtr( pAttr );
+		}
+		else if ( pFoundUnpack && pFoundUnpack->m_pDefaultString )
+		{
+			int nLen = Q_strlen( pFoundUnpack->m_pDefaultString );
+			CUtlBuffer bufParse( pFoundUnpack->m_pDefaultString, nLen, CUtlBuffer::TEXT_BUFFER | CUtlBuffer::READ_ONLY );
+
+			if ( pAttr->IsIdenticalToSerializedValue( bufParse ) )
+			{
+				// equal to the default value - safe to remove
+				pElement->RemoveAttributeByPtr( pAttr );
+			}
+		}
+	}
+}
 
 //-----------------------------------------------------------------------------
 // Don't bother resolving during unserialization, the owning def will handle it
@@ -231,6 +271,13 @@ CDmeEditorTypeDictionary* CDmeParticleFunction::GetEditorTypeDictionary()
 	return m_hTypeDictionary;
 }
 
+void CDmeParticleFunction::InstanceTypeDictionary()
+{
+	if ( m_hTypeDictionary != DMELEMENT_HANDLE_INVALID )
+	{
+		m_hTypeDictionary = m_hTypeDictionary->Copy();
+	}
+}
 
 
 //-----------------------------------------------------------------------------
@@ -470,6 +517,89 @@ CDmeParticleFunction* CDmeParticleSystemDefinition::AddOperator( ParticleFunctio
 	return NULL;
 }
 
+void CDmeParticleSystemDefinition::OverrideAttributesFromOtherDefinition( CDmeParticleSystemDefinition *pDef )
+{
+	for ( const CDmAttribute *pAttr = pDef->FirstAttribute(); pAttr != NULL; pAttr = pAttr->NextAttribute() )
+	{
+		DmAttributeType_t type = pAttr->GetType();
+		const char *pAttrName = pAttr->GetName();
+		CDmAttribute *pCopyAttr = GetAttribute( pAttrName );
+
+		if ( !V_stricmp( pAttrName, "name" ) )
+			continue;
+
+		if ( pCopyAttr == NULL )
+		{
+			pCopyAttr = AddAttribute( pAttrName, type );
+
+			int flags = pAttr->GetFlags();
+			Assert( ( flags & FATTRIB_EXTERNAL ) == 0 );
+			flags &= ~FATTRIB_EXTERNAL;
+
+			pCopyAttr->ClearFlags();
+			pCopyAttr->AddFlag( flags );
+		}
+
+		// Temporarily remove the read-only flag from the copy while we copy into it
+		bool bReadOnly = pCopyAttr->IsFlagSet( FATTRIB_READONLY );
+		if ( bReadOnly )
+		{
+			pCopyAttr->RemoveFlag( FATTRIB_READONLY );
+		}
+
+		if ( type == AT_ELEMENT )
+		{
+			// nothing.
+		}
+		else if ( type == AT_ELEMENT_ARRAY )
+		{
+			// nothing.
+		}
+		else
+		{
+			pCopyAttr->SetValue( pAttr );
+		}
+
+		if ( bReadOnly )
+		{
+			pCopyAttr->AddFlag( FATTRIB_READONLY );
+		}
+
+	}
+}
+
+CDmeParticleFunction* CDmeParticleSystemDefinition::AddCopyOfOperator( CDmeParticleFunction *pFunc )
+{
+	for ( int nType = 0; nType < PARTICLE_FUNCTION_COUNT; ++nType )
+	{
+		CUtlVector< IParticleOperatorDefinition *> &list = g_pParticleSystemMgr->GetAvailableParticleOperatorList( (ParticleFunctionType_t)nType );
+
+		int nCount = list.Count();
+		for ( int i = 0; i < nCount; ++i )
+		{
+			if ( nType == FUNCTION_CHILDREN )
+			{
+				if ( !pFunc->IsA<CDmeParticleChild>() )
+					continue;
+			}
+			else
+			{
+				if ( Q_stricmp( pFunc->GetFunctionType(), list[i]->GetName() ) ) 
+					continue;
+			}
+
+			CDmeParticleFunction *pCopy = pFunc->Copy(TD_SHALLOW);
+			pCopy->SetFileId( GetFileId(), TD_SHALLOW );
+			pCopy->InstanceTypeDictionary();
+			m_ParticleFunction[nType].AddToTail( pCopy );
+
+			return pCopy;
+		}
+	}
+
+	return NULL;
+}
+
 CDmeParticleFunction* CDmeParticleSystemDefinition::AddChild( CDmeParticleSystemDefinition *pChild )
 {
 	Assert( pChild );
@@ -592,6 +722,59 @@ void CDmeParticleSystemDefinition::RecompileParticleSystem()
 	if ( g_pDataModel->Serialize( buf, pEncoding, pFileFormat, GetHandle() ) )
 	{
 		g_pParticleSystemMgr->ReadParticleConfigFile( buf, true, NULL );
+	}
+}
+
+void CDmeParticleSystemDefinition::RemoveInvalidFunctions()
+{
+	for ( int f = 0; f < PARTICLE_FUNCTION_COUNT; ++f )
+	{
+		for ( int i = 0; i < m_ParticleFunction[f].Count(); )
+		{
+			CDmeParticleFunction* pFunc = m_ParticleFunction[f].Element(i);
+			if ( pFunc == NULL )
+			{
+				m_ParticleFunction[f].Remove(i);
+			}
+			else
+			{
+				++i;
+			}
+		}
+	}
+}
+
+void CDmeParticleSystemDefinition::Compact()
+{
+	// Traverse the entire definition and purge all the DM elements
+
+	CompactElement( this, g_pParticleSystemMgr->GetParticleSystemDefinitionUnpackStructure() );
+
+	for ( int i = 0; i < PARTICLE_FUNCTION_COUNT; ++i )
+	{
+		ParticleFunctionType_t type = (ParticleFunctionType_t)i;
+		CUtlVector< IParticleOperatorDefinition *> &list = g_pParticleSystemMgr->GetAvailableParticleOperatorList( type );
+		int nAvailType = list.Count();
+		int nCount = GetParticleFunctionCount( type );
+		for ( int j = 0; j < nCount; ++j )
+		{
+			CDmeParticleFunction *pFunction = GetParticleFunction( type, j );
+
+			if ( i == FUNCTION_CHILDREN )
+			{
+				CompactElement( pFunction, list[0]->GetUnpackStructure() );
+				continue;
+			}
+
+			for ( int k = 0; k < nAvailType; ++k )
+			{
+				if ( Q_stricmp( pFunction->GetName(), list[k]->GetName() ) ) 
+					continue;
+
+				CompactElement( pFunction, list[k]->GetUnpackStructure() );
+				break;
+			}
+		}
 	}
 }
 

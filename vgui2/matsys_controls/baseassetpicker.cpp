@@ -911,6 +911,40 @@ void CBaseAssetPicker::CreateStandardControls( vgui::Panel *pParent, bool bAllow
 	m_nCurrentModFilter = -1;
 }
 
+void CBaseAssetPicker::AutoLayoutStandardControls(  )
+{
+	vgui::Panel *pSplitterTopLeftSide = m_pAssetSplitter->GetChild( 0 );
+	CBoxSizer* pTopLeftSplitterLayout = new CBoxSizer(ESLD_VERTICAL);
+	{
+		CBoxSizer* pRow = new CBoxSizer(ESLD_HORIZONTAL);
+		pRow->AddPanel( new Label(pSplitterTopLeftSide,"ModFilterLabel","Mod Filter"), SizerAddArgs_t() );
+		pRow->AddPanel( m_pModSelector, SizerAddArgs_t().Expand( 1.0f ) );
+		pRow->AddPanel( m_pRescanButton, SizerAddArgs_t() );
+		pTopLeftSplitterLayout->AddSizer( pRow, SizerAddArgs_t() );
+	}
+	m_pSubDirCheck->SetEnabled( true );
+	m_pSubDirCheck->SetVisible( true );
+	pTopLeftSplitterLayout->AddPanel( m_pSubDirCheck, SizerAddArgs_t() );
+	pTopLeftSplitterLayout->AddPanel( m_pFileTree, SizerAddArgs_t().Expand( 1.0f ) );
+	pSplitterTopLeftSide->SetSizer(pTopLeftSplitterLayout);
+
+	vgui::Panel *pSplitterBottomLeftSide = m_pAssetSplitter->GetChild( 1 );
+	CBoxSizer* pBottomLeftSplitterLayout = new CBoxSizer(ESLD_VERTICAL);
+	pBottomLeftSplitterLayout->AddPanel( m_pAssetBrowser, SizerAddArgs_t().Expand( 1.0f ) );
+	{
+		CBoxSizer* pRow = new CBoxSizer(ESLD_HORIZONTAL);
+		pRow->AddPanel( new Label(pSplitterBottomLeftSide,"FullPathLabel","Full Path"), SizerAddArgs_t() );
+		pRow->AddPanel( m_pFullPath, SizerAddArgs_t().Expand( 1.0f ) );
+		pBottomLeftSplitterLayout->AddSizer( pRow, SizerAddArgs_t() );
+	}
+	{
+		CBoxSizer* pRow = new CBoxSizer(ESLD_HORIZONTAL);
+		pRow->AddPanel( new Label(pSplitterBottomLeftSide,"FilterLabel","Filter"), SizerAddArgs_t() );
+		pRow->AddPanel( m_pFilter, SizerAddArgs_t().Expand( 1.0f ) );
+		pBottomLeftSplitterLayout->AddSizer( pRow, SizerAddArgs_t() );
+	}
+	pSplitterBottomLeftSide->SetSizer(pBottomLeftSplitterLayout);
+}
 
 //-----------------------------------------------------------------------------
 // Reads user config settings
@@ -1000,8 +1034,16 @@ bool CBaseAssetPicker::IsMultiselectEnabled() const
 //-----------------------------------------------------------------------------
 void CBaseAssetPicker::SetInitialSelection( const char *pAssetName )
 {
-	// This makes it so the background list filling code will automatically select this asset when it gets to it.
-	m_SelectedAsset = pAssetName;		
+	SetSelection( pAssetName, true );
+}
+
+void CBaseAssetPicker::SetSelection( const char *pAssetName, bool bInitialSelection )
+{
+	if ( bInitialSelection )
+	{
+		// This makes it so the background list filling code will automatically select this asset when it gets to it.
+		m_SelectedAsset = pAssetName;
+	}
 								   
 	if ( pAssetName )
 	{	

@@ -149,6 +149,7 @@ public:
 	virtual void SetItemVisible(int itemID, bool state);
 	virtual void SetItemDisabled(int itemID, bool state );
 	bool IsItemVisible( int itemID );
+	void SetAllVisible( bool state );
 
 	virtual void SetFont(HFont font);
 

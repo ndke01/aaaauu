@@ -115,6 +115,7 @@ public:
 	virtual bool UnserializeElement( CDmAttribute *pAttribute, CUtlBuffer &buf ) = 0;
 	virtual bool UnserializeElement( CDmAttribute *pAttribute, int nElement, CUtlBuffer &buf ) = 0;
 	virtual void OnUnserializationFinished( CDmAttribute *pAttribute ) = 0;
+	virtual bool IsIdenticalToSerializedValue( const CDmAttribute *pAttribute, CUtlBuffer &buf ) const = 0;
 };
 
 
@@ -152,6 +153,7 @@ public:
 	virtual bool UnserializeElement( CDmAttribute *pAttribute, CUtlBuffer &buf );
 	virtual bool UnserializeElement( CDmAttribute *pAttribute, int nElement, CUtlBuffer &buf );
 	virtual void OnUnserializationFinished( CDmAttribute *pAttribute );
+	virtual bool IsIdenticalToSerializedValue( const CDmAttribute *pAttribute, CUtlBuffer &buf ) const;
 };
 
 
@@ -422,6 +424,41 @@ bool CDmAttributeOp<T>::Unserialize( CDmAttribute *pAttribute, CUtlBuffer &buf )
 	pAttribute->SetValue( tempVal );
 
 	return bRet;
+}
+
+// Helper function to compare two DM attribute values for equality
+// Needs to be done in a separate function because we can't do templated template specialization
+// Otherwise we'd do: template< class T > bool CDmAttributeOp< CUtlVector<T> >
+// So instead we use function overload resolution to do the dirty work for us...
+template< class T > bool CompareAttrValuesHelper( const T& A, const T& B )
+{
+	return ( A == B );
+}
+
+template< class T > bool CompareAttrValuesHelper( const CUtlVector<T>& A, const CUtlVector<T>& B )
+{
+	if ( A.Count() != B.Count() )
+		return false;
+
+	for ( int i = 0; i < A.Count(); ++i )
+	{
+		if ( !CompareAttrValuesHelper( A[i], B[i] ) )
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+template< class T >
+bool CDmAttributeOp<T>::IsIdenticalToSerializedValue( const CDmAttribute *pAttribute, CUtlBuffer &buf ) const
+{
+	T tempVal;
+	if ( !::Unserialize( buf, tempVal ) )
+		return false;
+
+	return CompareAttrValuesHelper( tempVal, pAttribute->GetValue<T>() );
 }
 
 template< class T >
@@ -2455,6 +2492,11 @@ const char *GetTypeString( DmAttributeType_t type )
 	return "unknown";
 }
 
+bool CDmAttribute::IsStandard() const
+{
+	static CUtlSymbol nameSym = g_pDataModel->GetSymbol( "name" );
+	return m_Name == nameSym;
+}
 
 void CDmAttribute::SetName( const char *pNewName )
 {
@@ -2496,6 +2538,11 @@ bool CDmAttribute::Serialize( CUtlBuffer &buf ) const
 bool CDmAttribute::Unserialize( CUtlBuffer &buf )
 {
 	return s_pAttrInfo[ GetType() ]->Unserialize( this, buf );
+}
+
+bool CDmAttribute::IsIdenticalToSerializedValue( CUtlBuffer &buf ) const
+{
+	return s_pAttrInfo[ GetType() ]->IsIdenticalToSerializedValue( this, buf );
 }
 
 bool CDmAttribute::SerializeElement( int nElement, CUtlBuffer &buf ) const

@@ -2725,6 +2725,13 @@ int TreeView::GetFirstSelectedItem() const
 	return m_SelectedItems[ 0 ]->m_ItemIndex;
 }
 
+int TreeView::GetSelectedItem( int nSelectionIndex ) const
+{
+	if ( nSelectionIndex < 0 || m_SelectedItems.Count() <= nSelectionIndex )
+		return -1;
+	return m_SelectedItems[nSelectionIndex]->m_ItemIndex;
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 // Input  : itemIndex - 
@@ -2851,4 +2858,19 @@ void TreeView::SelectAll()
 
 	PostActionSignal( new KeyValues( "TreeViewItemSelected", "itemIndex", GetRootItemIndex() ) );
 	InvalidateLayout();
+}
+
+int TreeView::FirstItem() const
+{
+	return m_NodeList.Head();
+}
+
+int TreeView::NextItem( int iItem ) const
+{
+	return m_NodeList.Next( iItem );
+}
+
+int TreeView::InvalidItemID() const
+{
+	return m_NodeList.InvalidIndex();
 }

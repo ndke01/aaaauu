@@ -230,6 +230,8 @@ public:
 
 	void SetUseFallbackFont( bool bState, HFont hFallback );
 
+	virtual void GetSizerMinimumSize(int &wide, int &tall);
+
 protected:
 	virtual void ResetCursorBlink();
 	virtual void PerformLayout();  // layout the text in the window

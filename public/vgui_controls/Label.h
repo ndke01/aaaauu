@@ -160,6 +160,8 @@ public:
 
 	void SetAllCaps( bool bAllCaps );
 
+	virtual void GetSizerMinimumSize(int &wide, int &tall);
+
 protected:
 	virtual void PerformLayout();
 	virtual wchar_t CalculateHotkey(const char *text);

@@ -30,6 +30,7 @@
 #include "dme_controls/dmecontrols_utils.h"
 #include "tier1/ConVar.h"
 #include "tier2/fileutils.h"
+#include "tier1/UtlSortVector.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -948,6 +949,7 @@ CElementPropertiesTreeInternal::CElementPropertiesTreeInternal(
 	m_nCurrentHistoryPosition = 0;
 	m_szSearchStr[ 0 ] = 0;
 	m_nCurrentSearchResult = 0;
+	m_bSortAttributesByName = false;
 
 	SetVisible( true );
 
@@ -4234,6 +4236,22 @@ void CElementPropertiesTreeInternal::InsertSingleAttribute( int parentNodeIndex,
 	m_AttributeWidgets.AddToTail( attributeWidget );
 }
 
+void CElementPropertiesTreeInternal::SetSortAttributesByName( bool bSortAttributesByName )
+{
+	m_bSortAttributesByName = bSortAttributesByName;
+	UpdateTree();
+}
+
+class CDmAttributeAlphabeticalLess
+{
+public:
+	bool Less( const CDmAttribute *pLeft, const CDmAttribute *pRight, void *pContext )
+	{
+		const char *pszLeft = pLeft->GetName();
+		const char *pszRight = pRight->GetName();
+		return Q_stricmp( pszLeft, pszRight ) < 0;
+	}
+};
 
 //-----------------------------------------------------------------------------
 // Used to insert attributes in alphabetical order
@@ -4252,20 +4270,37 @@ void CElementPropertiesTreeInternal::InsertAttributes( int parentNodeIndex, CDmE
 {
 	Assert( obj );
 
-	// Build a list of attributes for sorting
-	AttributeInfo_t *pInfo = (AttributeInfo_t*)_alloca( obj->AttributeCount() * sizeof(AttributeInfo_t) );
-	int nCount = 0;
-	for ( CDmAttribute *pAttribute = obj->FirstAttribute(); pAttribute; pAttribute = pAttribute->NextAttribute() )
+	if ( m_bSortAttributesByName )
 	{
-		pInfo[nCount].m_pAttribute = pAttribute;
-		pInfo[nCount].m_pName = pAttribute->GetName();
-		++nCount;
-	}
+		CUtlSortVector< CDmAttribute*, CDmAttributeAlphabeticalLess > sortedAttributes;
+		for ( CDmAttribute *pAttribute = obj->FirstAttribute(); pAttribute; pAttribute = pAttribute->NextAttribute() )
+		{
+			sortedAttributes.Insert( pAttribute );
+		}
 
-	// Iterate over each element and create a widget and tree entry for it
-	for ( int i = nCount - 1; i >= 0; --i )
+		int nCount = sortedAttributes.Count();
+		for ( int i = 0; i < nCount; i++ )
+		{
+			InsertSingleAttribute( parentNodeIndex, obj, sortedAttributes[i] );
+		}
+	}
+	else
 	{
-		InsertSingleAttribute( parentNodeIndex, obj, pInfo[i].m_pAttribute );
+		// Build a list of attributes for sorting
+		AttributeInfo_t *pInfo = (AttributeInfo_t*)_alloca( obj->AttributeCount() * sizeof(AttributeInfo_t) );
+		int nCount = 0;
+		for ( CDmAttribute *pAttribute = obj->FirstAttribute(); pAttribute; pAttribute = pAttribute->NextAttribute() )
+		{
+			pInfo[nCount].m_pAttribute = pAttribute;
+			pInfo[nCount].m_pName = pAttribute->GetName();
+			++nCount;
+		}
+
+		// Iterate over each element and create a widget and tree entry for it
+		for ( int i = nCount - 1; i >= 0; --i )
+		{
+			InsertSingleAttribute( parentNodeIndex, obj, pInfo[i].m_pAttribute );
+		}
 	}
 }
 

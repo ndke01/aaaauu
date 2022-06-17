@@ -60,6 +60,7 @@ public:
 	bool IsMultiselectEnabled() const;
 
 	// Sets the initial selected asset
+	void SetSelection( const char *pAssetName, bool bInitialSelection = false );
 	void SetInitialSelection( const char *pAssetName );
 
 	// Set/get the filter
@@ -75,6 +76,7 @@ protected:
 	// Creates standard controls. Allows the derived class to
 	// add these controls to various splitter windows
 	void CreateStandardControls( vgui::Panel *pParent, bool bAllowMultiselect = false );
+	void AutoLayoutStandardControls( );
 
 	// Allows the picker to browse multiple asset types
 	void AddExtension( const char *pExtension );
