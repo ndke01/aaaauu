@@ -999,7 +999,6 @@ private:
 
 	float						m_flDefusedBombWithThisTimeRemaining;
 
-
 	// Last usercmd we shot a bullet on.
 	int m_iLastWeaponFireUsercmd;
 
@@ -1192,7 +1191,7 @@ public:
 	static void ProcessPlayerDeathAchievements( CCSPlayer *pAttacker, CCSPlayer *pVictim, const CTakeDamageInfo &info );
 	float GetLongestSurvivalTime( void ) { return m_longestLife; }
 
-    void                        OnCanceledDefuse( bool bCooldown );
+	void                        OnCanceledDefuse( bool bCooldown );
     void                        OnStartedDefuse();
     GooseChaseAchievementStep   m_gooseChaseStep;
     DefuseDefenseAchivementStep m_defuseDefenseStep;

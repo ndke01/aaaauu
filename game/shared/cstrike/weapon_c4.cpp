@@ -61,6 +61,7 @@ extern ConVar mp_c4_cannot_be_defused;
 ConVar mp_plant_c4_anywhere( "mp_plant_c4_anywhere", "0", FCVAR_REPLICATED );
 ConVar mp_c4_turning_fast_penalty( "mp_c4_turning_fast_penalty", "1", FCVAR_REPLICATED, "Determines whether players will stop defusing if they turn too rapidly.");
 
+
 #ifndef CLIENT_DLL
 	LINK_ENTITY_TO_CLASS( planted_c4, CPlantedC4 );
 	PRECACHE_REGISTER( planted_c4 );
@@ -510,7 +511,7 @@ END_PREDICTION_DATA()
 
 					//cancel the progress bar
 					m_pBombDefuser->SetProgressBarTime( 0 );
-                    m_pBombDefuser->OnCanceledDefuse( bPlayerMovingTooFast );
+					m_pBombDefuser->OnCanceledDefuse( bPlayerMovingTooFast );
 					m_pBombDefuser = NULL;
 					m_bStartDefuse = false;
 					m_flDefuseCountDown = 0;
