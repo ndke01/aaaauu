@@ -80,6 +80,25 @@ static const char* crosshairBackgroundImages[] =
 	"crosshair/cs_office",
 };
 
+struct CrosshairUndoValues_t
+{
+	int	m_nCrosshairStyle;
+	float m_flCrosshairAlpha;
+	bool m_bCrosshairUseAlpha;
+	float m_flCrosshairGap;
+	bool m_bCrosshairGapUseWeaponValue;
+	float m_flCrosshairSize;
+	float m_flCrosshairThickness;
+	bool m_bCrosshairDot;
+	float m_flCrosshairColorR;
+	float m_flCrosshairColorG;
+	float m_flCrosshairColorB;
+	bool m_bCrosshairDrawOutline;
+	float m_flCrosshairOutlineThickness;
+	bool m_bCrosshairT;
+	int	m_nCrosshairColor;
+};
+
 
 //-----------------------------------------------------------------------------
 class CrosshairImagePanelCS : public CrosshairImagePanelBase
@@ -90,6 +109,7 @@ public:
 	CrosshairImagePanelCS( Panel *parent, const char *name, CModOptionsSubCrosshair* pOptionsPanel );
 	virtual void ResetData();
 	virtual void ApplyChanges();
+	virtual void UndoChanges();
 
 protected:
 	MESSAGE_FUNC_PARAMS( OnSliderMoved, "SliderMoved", data );
@@ -118,6 +138,8 @@ private:
 	CCvarToggleCheckButton	*m_pCrosshairT;
 	CLabeledCommandComboBox	*m_pCrosshairColor;
 	int m_iCrosshairTextureID;
+
+	CrosshairUndoValues_t m_UndoValues;
 };
 
 //-----------------------------------------------------------------------------
@@ -342,6 +364,22 @@ void CrosshairImagePanelCS::ResetData()
 	SetImage( crosshairBackgroundImages[RandomInt(0, ARRAYSIZE(crosshairBackgroundImages) - 1)] ); // bruh
 
 	UpdateCrosshair();
+
+	m_UndoValues.m_nCrosshairStyle = m_pCrosshairStyle->GetActiveItem();
+	m_UndoValues.m_flCrosshairAlpha = m_pCrosshairAlpha->GetSliderValue();
+	m_UndoValues.m_bCrosshairUseAlpha = m_pCrosshairUseAlpha->IsSelected();
+	m_UndoValues.m_flCrosshairGap = m_pCrosshairGap->GetSliderValue();
+	m_UndoValues.m_bCrosshairGapUseWeaponValue = m_pCrosshairGapUseWeaponValue->IsSelected();
+	m_UndoValues.m_flCrosshairSize = m_pCrosshairSize->GetSliderValue();
+	m_UndoValues.m_flCrosshairThickness = m_pCrosshairThickness->GetSliderValue();
+	m_UndoValues.m_bCrosshairDot = m_pCrosshairDot->IsSelected();
+	m_UndoValues.m_flCrosshairColorR = m_pCrosshairColorR->GetSliderValue();
+	m_UndoValues.m_flCrosshairColorG = m_pCrosshairColorG->GetSliderValue();
+	m_UndoValues.m_flCrosshairColorB = m_pCrosshairColorB->GetSliderValue();
+	m_UndoValues.m_bCrosshairDrawOutline = m_pCrosshairDrawOutline->IsSelected();
+	m_UndoValues.m_flCrosshairOutlineThickness = m_pCrosshairOutlineThickness->GetSliderValue();
+	m_UndoValues.m_bCrosshairT = m_pCrosshairT->IsSelected();
+	m_UndoValues.m_nCrosshairColor = m_pCrosshairColor->GetActiveItem();
 }
 
 void CrosshairImagePanelCS::ApplyChanges()
@@ -363,6 +401,27 @@ void CrosshairImagePanelCS::ApplyChanges()
 	m_pCrosshairColor->ApplyChanges();
 }
 
+void CrosshairImagePanelCS::UndoChanges()
+{
+	m_pCrosshairStyle->ActivateItem( m_UndoValues.m_nCrosshairStyle );
+	m_pCrosshairAlpha->SetSliderValue( m_UndoValues.m_flCrosshairAlpha );
+	m_pCrosshairUseAlpha->SetSelected( m_UndoValues.m_bCrosshairUseAlpha );
+	m_pCrosshairGap->SetSliderValue( m_UndoValues.m_flCrosshairGap );
+	m_pCrosshairGapUseWeaponValue->SetSelected( m_UndoValues.m_bCrosshairGapUseWeaponValue );
+	m_pCrosshairSize->SetSliderValue( m_UndoValues.m_flCrosshairSize );
+	m_pCrosshairThickness->SetSliderValue( m_UndoValues.m_flCrosshairThickness );
+	m_pCrosshairDot->SetSelected( m_UndoValues.m_bCrosshairDot );
+	m_pCrosshairColorR->SetSliderValue( m_UndoValues.m_flCrosshairColorR );
+	m_pCrosshairColorG->SetSliderValue( m_UndoValues.m_flCrosshairColorG );
+	m_pCrosshairColorB->SetSliderValue( m_UndoValues.m_flCrosshairColorB );
+	m_pCrosshairDrawOutline->SetSelected( m_UndoValues.m_bCrosshairDrawOutline );
+	m_pCrosshairOutlineThickness->SetSliderValue( m_UndoValues.m_flCrosshairOutlineThickness );
+	m_pCrosshairT->SetSelected( m_UndoValues.m_bCrosshairT );
+	m_pCrosshairColor->ActivateItem( m_UndoValues.m_nCrosshairColor );
+
+	UpdateCrosshair();
+}
+
 //-----------------------------------------------------------------------------
 // Purpose: Basic help dialog
 //-----------------------------------------------------------------------------
@@ -376,6 +435,9 @@ CModOptionsSubCrosshair::CModOptionsSubCrosshair(vgui::Panel *parent) : vgui::Pr
 
 	Button *apply = new Button( this, "Apply", "#GameUI_Apply" );
 	apply->SetCommand( "Apply" );
+
+	m_pUndoButton = new Button( this, "Undo", "#GameUI_Apply_Changes" );
+	m_pUndoButton->SetCommand( "Undo" );
 
 	m_pCrosshairImage = new CrosshairImagePanelCS( this, "CrosshairImage", this );
 
@@ -404,96 +466,6 @@ void CModOptionsSubCrosshair::OnControlModified()
 	InvalidateLayout();
 }
 
-#define DIB_HEADER_MARKER   ((WORD) ('M' << 8) | 'B')
-#define SUIT_HUE_START 192
-#define SUIT_HUE_END 223
-#define PLATE_HUE_START 160
-#define PLATE_HUE_END 191
-
-#ifdef POSIX 
-typedef struct tagRGBQUAD { 
-  uint8 rgbBlue;
-  uint8 rgbGreen;
-  uint8 rgbRed;
-  uint8 rgbReserved;
-} RGBQUAD;
-#endif
-
-//-----------------------------------------------------------------------------
-// Purpose: 
-//-----------------------------------------------------------------------------
-static void PaletteHueReplace( RGBQUAD *palSrc, int newHue, int Start, int end )
-{
-	int i;
-	float r, b, g;
-	float maxcol, mincol;
-	float hue, val, sat;
-
-	hue = (float)(newHue * (360.0 / 255));
-
-	for (i = Start; i <= end; i++)
-	{
-		b = palSrc[ i ].rgbBlue;
-		g = palSrc[ i ].rgbGreen;
-		r = palSrc[ i ].rgbRed;
-		
-		maxcol = max( max( r, g ), b ) / 255.0f;
-		mincol = min( min( r, g ), b ) / 255.0f;
-		
-		val = maxcol;
-		sat = (maxcol - mincol) / maxcol;
-
-		mincol = val * (1.0f - sat);
-
-		if (hue <= 120)
-		{
-			b = mincol;
-			if (hue < 60)
-			{
-				r = val;
-				g = mincol + hue * (val - mincol)/(120 - hue);
-			}
-			else
-			{
-				g = val;
-				r = mincol + (120 - hue)*(val-mincol)/hue;
-			}
-		}
-		else if (hue <= 240)
-		{
-			r = mincol;
-			if (hue < 180)
-			{
-				g = val;
-				b = mincol + (hue - 120)*(val-mincol)/(240 - hue);
-			}
-			else
-			{
-				b = val;
-				g = mincol + (240 - hue)*(val-mincol)/(hue - 120);
-			}
-		}
-		else
-		{
-			g = mincol;
-			if (hue < 300)
-			{
-				b = val;
-				r = mincol + (hue - 240)*(val-mincol)/(360 - hue);
-			}
-			else
-			{
-				r = val;
-				b = mincol + (360 - hue)*(val-mincol)/(hue - 240);
-			}
-		}
-
-		palSrc[ i ].rgbBlue = (unsigned char)(b * 255);
-		palSrc[ i ].rgbGreen = (unsigned char)(g * 255);
-		palSrc[ i ].rgbRed = (unsigned char)(r * 255);
-	}
-}
-
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
@@ -511,3 +483,20 @@ void CModOptionsSubCrosshair::OnApplyChanges()
 	if ( m_pCrosshairImage != NULL )
 		m_pCrosshairImage->ApplyChanges();
 }
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+//-----------------------------------------------------------------------------
+void CModOptionsSubCrosshair::OnCommand( const char* command )
+{
+	if ( !V_strcmp( "Undo", command ) )
+	{
+		if ( m_pCrosshairImage )
+			m_pCrosshairImage->UndoChanges();
+	}
+	else
+	{
+		BaseClass::OnCommand( command );
+	}
+}
+

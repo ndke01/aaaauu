@@ -31,6 +31,7 @@ public:
 	virtual void ResetData() {}
 	virtual void ApplyChanges() {}
 	virtual void UpdateVisibility() {}
+	virtual void UndoChanges() {}
 };
 
 //-----------------------------------------------------------------------------
@@ -52,8 +53,11 @@ protected:
 	// Called when the OK / Apply button is pressed.  Changed data should be written into document.
 	virtual void OnApplyChanges();
 
+	virtual void OnCommand( const char* command );
+
 private:
 	CrosshairImagePanelBase *m_pCrosshairImage;
+	vgui::Button* m_pUndoButton;
 };
 
 #endif // MODOPTIONSSUBCROSSHAIR_H
