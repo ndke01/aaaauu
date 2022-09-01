@@ -408,7 +408,9 @@ public:
 	CNetworkVar( bool, m_bCTCantBuy );
 
 	CNetworkVar( int, m_iNumConsecutiveCTLoses );			//SupraFiend: the number of rounds the CTs have lost in a row.
- 	CNetworkVar( int, m_iNumConsecutiveTerroristLoses );	//SupraFiend: the number of rounds the Terrorists have lost in a row.
+	CNetworkVar( int, m_iNumConsecutiveTerroristLoses );	//SupraFiend: the number of rounds the Terrorists have lost in a row.
+	bool m_bConsecutiveCTWin;
+	bool m_bConsecutiveTerroristWin;
 
 	int GetNumHostagesRemaining( void ) { return m_iHostagesRemaining; }
 
@@ -725,7 +727,6 @@ public:
 
 	bool m_bMapHasBuyZone;
 
-	int m_iLoserBonus;			// SupraFiend: the amount of money the losing team gets. This scales up as they lose more rounds in a row
 	float m_tmNextPeriodicThink;
 
 	bool m_bVoiceWonMatchBragFired;

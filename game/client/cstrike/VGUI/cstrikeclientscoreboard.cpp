@@ -41,6 +41,7 @@ const float kUpdateInterval = 0.5f;				// how often the scoreboard refreshes
 
 extern ConVar cash_team_loser_bonus;
 extern ConVar cash_team_loser_bonus_consecutive_rounds;
+extern ConVar mp_consecutive_loss_max;
 
 CCSClientScoreBoardLossBonusPanel::CCSClientScoreBoardLossBonusPanel( vgui::Panel* pParent, const char* pszPanelName ): BaseClass( pParent, pszPanelName )
 {
@@ -54,7 +55,7 @@ void CCSClientScoreBoardLossBonusPanel::SetFilledSegments( int iCount )
 	m_iSegmentsFilled = iCount;
 
 	wchar_t wszCount[16];
-	V_snwprintf( wszCount, sizeof( wszCount ), L"%d", cash_team_loser_bonus.GetInt() + (cash_team_loser_bonus_consecutive_rounds.GetInt() * MIN( iCount, segment_count )) );
+	V_snwprintf( wszCount, sizeof( wszCount ), L"%d", cash_team_loser_bonus.GetInt() + (cash_team_loser_bonus_consecutive_rounds.GetInt() * iCount) );
 
 	wchar_t wszHint[64];
 	g_pVGuiLocalize->ConstructString( wszHint, sizeof( wszHint ), g_pVGuiLocalize->Find( "#CStrike_Scoreboard_LossBonus_Hint" ), 1, wszCount );
@@ -66,14 +67,15 @@ void CCSClientScoreBoardLossBonusPanel::SetFilledSegments( int iCount )
 
 void CCSClientScoreBoardLossBonusPanel::Paint()
 {
-	int iSegmentsWide = (segment_wide * segment_count) + (segment_gap * (segment_count - 1));
-	int iSegmentsTall = segment_tall;
 	int iPanelWide, iPanelTall;
 	GetSize( iPanelWide, iPanelTall );
-	int iXPos = (iPanelWide / 2) - (iSegmentsWide / 2);
+	int iSegmentsCount = MIN( mp_consecutive_loss_max.GetInt(), iPanelWide / (segment_wide + segment_gap) );
+	int iSegmentsWide = (segment_wide * iSegmentsCount) + (segment_gap * (iSegmentsCount - 1));
+	int iSegmentsTall = segment_tall;
+	int iXPos = iPanelWide - iSegmentsWide;
 	int iYPos = (iPanelTall / 2) - (iSegmentsTall / 2);
 
-	for ( int i = 0; i < segment_count; i++ )
+	for ( int i = 0; i < iSegmentsCount; i++ )
 	{
 		if ( i < m_iSegmentsFilled )
 			surface()->DrawSetColor( GetFgColor() );

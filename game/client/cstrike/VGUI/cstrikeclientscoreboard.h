@@ -43,7 +43,6 @@ public:
     
 private:
     int m_iSegmentsFilled;
-    CPanelAnimationVar( int, segment_count, "segment_count", "0" );
     CPanelAnimationVarAliasType( int, segment_gap, "segment_gap", "0", "proportional_width" );
     CPanelAnimationVarAliasType( int, segment_wide, "segment_wide", "0", "proportional_width" );
     CPanelAnimationVarAliasType( int, segment_tall, "segment_tall", "0", "proportional_height" );

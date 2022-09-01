@@ -684,6 +684,26 @@ ConVar sv_disable_radar(
 	FCVAR_REPLICATED,
 	"0: regular radar; 1: always disabled; 2: disabled in warmup" );
 
+ConVar mp_consecutive_loss_max(
+	"mp_consecutive_loss_max",
+	"4",
+	FCVAR_REPLICATED,
+	NULL,
+	true,
+	0,
+	false,
+	0 );
+
+ConVar mp_consecutive_loss_aversion(
+	"mp_consecutive_loss_aversion",
+	"1",
+	FCVAR_REPLICATED,
+	"How loss streak is affected with round win: 0 = win fully resets loss bonus, 1 = first win steps down loss bonus, 2 = first win holds loss bonus and step down starting with second win",
+	true,
+	0,
+	false,
+	0 );
+
 #ifndef CLIENT_DLL
 CON_COMMAND( timeout_terrorist_start, "" )
 {
@@ -1709,6 +1729,8 @@ ConVar cl_autohelp(
 		m_bSwapTeamsOnRestart = false;
 		m_iNumConsecutiveCTLoses = 0;
 		m_iNumConsecutiveTerroristLoses = 0;
+		m_bConsecutiveCTWin = false;
+		m_bConsecutiveTerroristWin = false;
 		m_bTargetBombed = false;
 		m_bBombDefused = false;
 		m_iTotalRoundsPlayed = -1;
@@ -1736,8 +1758,6 @@ ConVar cl_autohelp(
 		m_bMapHasBuyZone = false;
 		m_bVoiceWonMatchBragFired = false;
 		m_pfnCalculateEndOfRoundMVPHook = NULL;
-
-		m_iLoserBonus = 0;
 
 		m_iHostagesRescued = 0;
 		m_iHostagesTouched = 0;
@@ -3604,52 +3624,70 @@ ConVar cl_autohelp(
         }
 
         //*******Catch up code by SupraFiend. Scale up the loser bonus when teams fall into losing streaks
-		m_iLoserBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
-        if (m_iRoundWinStatus == WINNER_TER) // terrorists won
-        {
-            //check to see if they just broke a losing streak
-            if ( m_iNumConsecutiveTerroristLoses > 0 )
-				m_iNumConsecutiveTerroristLoses--;
-
-			//check if the losing team is in a losing streak & that the loser bonus hasn't maxed out.
-			for ( int i = 0; i != m_iNumConsecutiveCTLoses; i++ )
+		int iLoserBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
+		if ( m_iRoundWinStatus == WINNER_TER ) // terrorists won
+		{
+			iLoserBonus += TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS ) * m_iNumConsecutiveCTLoses;
+			if ( mp_consecutive_loss_aversion.GetInt() == 1 )
 			{
-				if ( m_iLoserBonus < 3000 )
-					m_iLoserBonus += TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS );
-				else
-					break;
+				if ( m_iNumConsecutiveTerroristLoses > 0 )
+					m_iNumConsecutiveTerroristLoses--;
+			}
+			else if ( mp_consecutive_loss_aversion.GetInt() == 2 )
+			{
+				if ( m_bConsecutiveTerroristWin )
+				{
+					if ( m_iNumConsecutiveTerroristLoses > 0 )
+						m_iNumConsecutiveTerroristLoses--;
+				}
+			}
+			else
+			{
+				m_iNumConsecutiveTerroristLoses = 0;
 			}
 
-            m_iNumConsecutiveCTLoses++;//increment the number of wins the CTs have had
-        }
-        else if (m_iRoundWinStatus == WINNER_CT) // CT Won
-        {
-            //check to see if they just broke a losing streak
-            if ( m_iNumConsecutiveCTLoses > 0 )
-				m_iNumConsecutiveCTLoses--;
-
-			//check if the losing team is in a losing streak & that the loser bonus hasn't maxed out.
-			for ( int i = 0; i != m_iNumConsecutiveTerroristLoses; i++ )
+			if ( m_iNumConsecutiveCTLoses < mp_consecutive_loss_max.GetInt() )
+				m_iNumConsecutiveCTLoses++; //increment the number of loses the CTs have had
+			m_bConsecutiveTerroristWin = true;
+			m_bConsecutiveCTWin = false;
+		}
+		else if ( m_iRoundWinStatus == WINNER_CT ) // CT Won
+		{
+			iLoserBonus += TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS ) * m_iNumConsecutiveTerroristLoses;
+			if ( mp_consecutive_loss_aversion.GetInt() == 1 )
 			{
-				if ( m_iLoserBonus < 3000 )
-					m_iLoserBonus += TeamCashAwardValue( TeamCashAward::LOSER_BONUS_CONSECUTIVE_ROUNDS );
-				else
-					break;
+				if ( m_iNumConsecutiveCTLoses > 0 )
+					m_iNumConsecutiveCTLoses--;
+			}
+			else if ( mp_consecutive_loss_aversion.GetInt() == 2 )
+			{
+				if ( m_bConsecutiveCTWin )
+				{
+					if ( m_iNumConsecutiveCTLoses > 0 )
+						m_iNumConsecutiveCTLoses--;
+				}
+			}
+			else
+			{
+				m_iNumConsecutiveCTLoses = 0;
 			}
 
-            m_iNumConsecutiveTerroristLoses++;//increment the number of wins the Terrorists have had
-        }
+			if ( m_iNumConsecutiveTerroristLoses < mp_consecutive_loss_max.GetInt() )
+				m_iNumConsecutiveTerroristLoses++; //increment the number of loses the Terrorists have had
+			m_bConsecutiveCTWin = true;
+			m_bConsecutiveTerroristWin = false;
+		}
 
         // assign the wining and losing bonuses
         if (m_iRoundWinStatus == WINNER_TER) // terrorists won
         {
             AddTeamAccount( TEAM_TERRORIST, TeamCashAward::HOSTAGE_ALIVE, iRescuedHostageBonus );
-            AddTeamAccount( TEAM_CT, TeamCashAward::LOSER_BONUS, m_iLoserBonus );
+            AddTeamAccount( TEAM_CT, TeamCashAward::LOSER_BONUS, iLoserBonus );
         }
         else if (m_iRoundWinStatus == WINNER_CT) // CT Won
         {
             AddTeamAccount( TEAM_CT, TeamCashAward::HOSTAGE_ALIVE, iRescuedHostageBonus);
-			AddTeamAccount( TEAM_TERRORIST, TeamCashAward::LOSER_BONUS, m_iLoserBonus );
+			AddTeamAccount( TEAM_TERRORIST, TeamCashAward::LOSER_BONUS, iLoserBonus );
         }
 
         //Update CT account based on number of hostages rescued
@@ -3849,11 +3887,10 @@ ConVar cl_autohelp(
 
 			// Reset score info
 			m_match.Reset();
-			m_iNumConsecutiveTerroristLoses	= mp_starting_losses.GetInt();
-			m_iNumConsecutiveCTLoses		= mp_starting_losses.GetInt();
-
-			//We are starting fresh. So it's like no one has ever won or lost.
-			m_iLoserBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
+			m_iNumConsecutiveTerroristLoses = MIN( mp_starting_losses.GetInt(), mp_consecutive_loss_max.GetInt() );
+			m_iNumConsecutiveCTLoses = MIN( mp_starting_losses.GetInt(), mp_consecutive_loss_max.GetInt() );
+			m_bConsecutiveCTWin = false;
+			m_bConsecutiveTerroristWin = false;
 
 			// Reset the player stats
 			for ( i = 1; i <= gpGlobals->maxClients; i++ )
@@ -4370,9 +4407,8 @@ ConVar cl_autohelp(
 				pPlayer->AddAccount( amount_to_assign, false );
 			}
 
-			m_iNumConsecutiveTerroristLoses = mp_starting_losses.GetInt();
-			m_iNumConsecutiveCTLoses = mp_starting_losses.GetInt();
-			m_iLoserBonus = TeamCashAwardValue( TeamCashAward::LOSER_BONUS );
+			m_iNumConsecutiveTerroristLoses = MIN( mp_starting_losses.GetInt(), mp_consecutive_loss_max.GetInt() );
+			m_iNumConsecutiveCTLoses = MIN( mp_starting_losses.GetInt(), mp_consecutive_loss_max.GetInt() );
 		}
 
 		// should we show an announcement to declare that this round might be the last round?
