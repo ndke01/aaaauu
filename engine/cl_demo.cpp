@@ -32,9 +32,12 @@
 #include "vgui_baseui_interface.h"
 #include "con_nprint.h"
 #include "networkstringtableclient.h"
+#include "GameEventManager.h"
 
 #ifdef SWDS
 #include "server.h"
+#else
+#include "sound.h"
 #endif
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -46,6 +49,7 @@ static ConVar demo_debug( "demo_debug", "0", 0, "Demo debug info." );
 static ConVar demo_interpolateview( "demo_interpolateview", "1", 0, "Do view interpolation during dem playback." );
 static ConVar demo_pauseatservertick( "demo_pauseatservertick", "0", 0, "Pauses demo playback at server tick" );
 static ConVar timedemo_runcount( "timedemo_runcount", "0", 0, "Runs time demo X number of times." );
+extern ConVar demo_strict_validation;
 
 // singeltons:
 static char g_pStatsFile[MAX_OSPATH] = { 0 };
@@ -74,6 +78,9 @@ static ConVar demo_fastforwardfinalspeed( "demo_fastforwardfinalspeed", "20", 0,
 static ConVar demo_fastforwardramptime( "demo_fastforwardramptime", "5", 0, "How many seconds it takes to get to full FF speed." );
 
 float scr_demo_override_fov = 0.0f;
+
+// Defined in engine
+extern ConVar cl_interpolate;
 
 //-----------------------------------------------------------------------------
 // Purpose: Implements IDemo and handles demo file i/o
@@ -381,22 +388,18 @@ void CDemoRecorder::RecordServerClasses( ServerClass *pClasses )
 {
 	MEM_ALLOC_CREDIT();
 
+	if ( !m_DemoFile.IsOpen() )
+		return;
+
 	char *pBigBuffer;
 	CUtlBuffer bigBuff;
 
-	int buffSize = 256*1024;
-	if ( !IsX360() )
-	{
-		pBigBuffer = (char*)stackalloc( buffSize );
-	}
-	else
-	{
-		// keep temp large allocations off of stack
-		bigBuff.EnsureCapacity( buffSize );
-		pBigBuffer = (char*)bigBuff.Base();
-	}
+	int buffSize = DEMO_RECORD_BUFFER_SIZE;
+	// keep temp large allocations off of stack
+	bigBuff.EnsureCapacity( buffSize );
+	pBigBuffer = (char*)bigBuff.Base();
 
-	bf_write buf( pBigBuffer, buffSize );
+	bf_write buf( "CDemoRecorder::RecordServerClasses", pBigBuffer, buffSize );
 
 	// Send SendTable info.
 	DataTable_WriteSendTablesBuffer( pClasses, &buf );
@@ -412,37 +415,28 @@ void CDemoRecorder::RecordStringTables()
 {
 	MEM_ALLOC_CREDIT();
 
-	// !KLUDGE! It would be nice if the bit buffer could write into a stream
-	// with the power to grow itself.  But it can't.  Hence this really bad
-	// kludge
-	void *data = NULL;
-	int dataLen = 512 * 1024;
-	while ( dataLen <= DEMO_FILE_MAX_STRINGTABLE_SIZE )
+	if ( !m_DemoFile.IsOpen() )
+		return;
+
+	char *pBigBuffer;
+	CUtlBuffer bigBuff;
+
+	int buffSize = DEMO_RECORD_BUFFER_SIZE;
+	// keep temp large allocations off of stack
+	bigBuff.EnsureCapacity( buffSize );
+	pBigBuffer = (char*)bigBuff.Base();
+
+	bf_write buf( pBigBuffer, buffSize );
+
+	networkStringTableContainerClient->WriteStringTables( buf );
+
+	if ( buf.GetNumBitsLeft() <= 0 )
 	{
-		data = realloc( data, dataLen );
-		bf_write buf( data, dataLen );
-		buf.SetDebugName("CDemoRecorder::RecordStringTables");
-		buf.SetAssertOnOverflow( false ); // Doesn't turn off all the spew / asserts, but turns off one
-		networkStringTableContainerClient->WriteStringTables( buf );
-
-		// Did we fit?
-		if ( !buf.IsOverflowed() )
-		{
-			// Now write the buffer into the demo file
-			m_DemoFile.WriteStringTables( &buf, GetRecordingTick() );
-			break;
-		}
-
-		// Didn't fit.  Try doubling the size of the buffer
-		dataLen *= 2;
+		Sys_Error( "unable to record server classes\n" );
 	}
 
-	if ( dataLen > DEMO_FILE_MAX_STRINGTABLE_SIZE )
-	{
-		Warning( "Failed to RecordStringTables. Trying to record string table that's bigger than max string table size\n" );
-	}
-
-	free(data);
+	// Now write the buffer into the demo file
+	m_DemoFile.WriteStringTables( &buf, GetRecordingTick() );
 }
 
 void CDemoRecorder::RecordUserInput( int cmdnumber )
@@ -839,7 +833,6 @@ void CDemoPlayer::StopPlayback( void )
 
 	m_DemoFile.Close();
 	m_bPlayingBack = false;
-	m_bLoading = false;
 	m_bPlaybackPaused = false;
 	m_flAutoResumeTime = 0.0f;
 	m_nEndTick = 0;
@@ -890,6 +883,9 @@ void CDemoPlayer::StopPlayback( void )
 	}
 
 	g_ClientDLL->OnDemoPlaybackStop();
+
+	m_ImportantTicks.RemoveAll();
+	m_ImportantGameEvents.RemoveAll();
 }
 
 CDemoFile *CDemoPlayer::GetDemoFile( void )
@@ -904,18 +900,31 @@ bool CDemoPlayer::IsSkipping( void )
 	return m_bPlayingBack && ( m_nSkipToTick != -1 );
 }
 
-bool CDemoPlayer::IsLoading( void )
-{
-	return m_bLoading;
-}
-
 int CDemoPlayer::GetTotalTicks(void)
 {
 	return m_DemoFile.m_DemoHeader.playback_ticks;	
 }
 
+float CDemoPlayer::GetTicksPerFrame(void)
+{
+	return m_DemoFile.m_DemoHeader.playback_ticks / m_DemoFile.m_DemoHeader.playback_frames;
+}
+
+void CDemoPlayer::SetPacketReadSuspended( bool bSuspendPacketReading )
+{
+	if ( m_bPacketReadSuspended == bSuspendPacketReading )
+		return; // same state
+
+	m_bPacketReadSuspended = bSuspendPacketReading;
+	if ( !m_bPacketReadSuspended )
+		ResyncDemoClock(); // Make sure we resync demo clock when we resume packet reading
+}
+
 void CDemoPlayer::SkipToTick( int tick, bool bRelative, bool bPause )
 {
+	if ( m_bPacketReadSuspended )
+		return; // demo ticks and host ticks aren't resync'd when packet read is suspended
+
 	if ( bRelative )
 	{
 		tick = GetPlaybackTick() + tick;
@@ -926,6 +935,9 @@ void CDemoPlayer::SkipToTick( int tick, bool bRelative, bool bPause )
 
 	if ( tick < GetPlaybackTick() )
 	{
+		RestartPlayback();
+
+#if 0 // old way
 		// we have to reload the whole demo file
 		// we need to create a temp copy of the filename
 		char fileName[MAX_OSPATH];
@@ -938,13 +950,20 @@ void CDemoPlayer::SkipToTick( int tick, bool bRelative, bool bPause )
 		// Make sure the proper skipping occurs after reload
 		if ( tick > 0 )
 			tick |= SKIP_TO_TICK_FLAG;
+#endif
 	}
 
 	m_nSkipToTick = tick;
 	ETWMark1I( "DemoPlayer: SkipToTick", tick );
 
-	if ( bPause )
-		PausePlayback( -1 );
+	if ( bPause || m_bPlaybackPaused )
+	{
+		int nTicksPerFrame = GetTicksPerFrame();
+		m_nTickToPauseOn = tick + nTicksPerFrame;
+		m_bSavedInterpolateState = cl_interpolate.GetBool();
+		cl_interpolate.SetValue( 0 );
+		ResumePlayback();
+	}
 }
 
 void CDemoPlayer::SetEndTick( int tick )
@@ -953,6 +972,54 @@ void CDemoPlayer::SetEndTick( int tick )
 		return;
 
 	m_nEndTick = tick;
+}
+
+void CDemoPlayer::SkipToImportantTick( const DemoImportantTick_t *pTick )
+{
+	if ( m_bPacketReadSuspended )
+		return; // demo ticks and host ticks aren't resync'd when packet read is suspended
+
+	int nStartTick = GetPlaybackTick();
+	int nTargetTick = pTick->nPreviousTick;
+
+	int nTicksBeforeEvent = m_ImportantGameEvents[ pTick->nImportanGameEventIndex ].flSeekTimeBefore / host_state.interval_per_tick;
+	if ( nTicksBeforeEvent > 0 )
+	{
+		int nTargetTick = pTick->nTick - nTicksBeforeEvent;
+
+		// handle case where desired next tick is close to where we already are and going to 'ticks before event' would cause us to seek backwards.
+		// instead we won't skip at all
+		if ( pTick->nTick >= nStartTick && nTargetTick < nStartTick )
+		{
+			nTargetTick = nStartTick;
+		}
+
+		if ( nTargetTick < 0 )
+		{
+			nTargetTick = 0;
+		}
+	}
+
+	if ( nTargetTick < nStartTick )
+	{
+		RestartPlayback();
+	}
+
+	if ( nTargetTick != nStartTick )
+	{
+		m_nSkipToTick = nTargetTick;
+	}
+
+	if ( m_bPlaybackPaused )
+	{
+		// this code sets things up so that we will pause once we reach the tick.
+		int nTicksPerFrame = GetTicksPerFrame();
+		m_nTickToPauseOn = pTick->nTick + nTicksPerFrame;
+		// turn interpolation off for the time between seeking and playing until pause state
+		m_bSavedInterpolateState = cl_interpolate.GetBool();
+		cl_interpolate.SetValue( 0 );
+		ResumePlayback();
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -1101,21 +1168,10 @@ netpacket_t *CDemoPlayer::ReadPacket( void )
 
 	Assert( IsPlayingBack() );
 
-	if ( IsSkipping() )
+	if ( m_nTimeDemoCurrentFrame >= 0 )
 	{
-		// Every nMaxConsecutiveSkipPackets frames return NULL so that we don't build up an
-		// endless supply of unprocessed packets. This avoids causing overflows and excessive
-		// "highwater marks" in various Dota subsystems.
-		++m_nSkipPacketsPlayed;
-		if ( m_nSkipPacketsPlayed >= nMaxConsecutiveSkipPackets )
-		{
-			m_nSkipPacketsPlayed = 0;
-			return NULL;
-		}
-	}
-	else
-	{
-		m_nSkipPacketsPlayed = 0;
+		GetImportantGameEventIDs();
+		ScanForImportantTicks();
 	}
 
 	// External editor has paused playback
@@ -1129,6 +1185,13 @@ netpacket_t *CDemoPlayer::ReadPacket( void )
 		curpos = m_DemoFile.GetCurPos( true );
 
 		m_DemoFile.ReadCmdHeader( cmd, tick );
+
+		if ( m_nTickToPauseOn != -1 && tick >= m_nTickToPauseOn )
+		{
+			m_nTickToPauseOn = -1;
+			PausePlayback( -1 );
+			cl_interpolate.SetValue( m_bSavedInterpolateState ? 1 : 0 );
+		}
 
 		// always read control commands 
 		if ( !IsControlCommand( cmd ) )
@@ -1187,6 +1250,7 @@ netpacket_t *CDemoPlayer::ReadPacket( void )
 				}
 
 				ResyncDemoClock();
+				m_nRestartFilePos = m_DemoFile.GetCurPos( true );
 
 				// Once demo clock got resync-ed we can go ahead and
 				// perform skipping logic normally
@@ -1244,32 +1308,15 @@ netpacket_t *CDemoPlayer::ReadPacket( void )
 			break;
 		case dem_stringtables:
 			{
-				void *data = NULL;
-				int dataLen = 512 * 1024;
-				while ( dataLen <= DEMO_FILE_MAX_STRINGTABLE_SIZE )
+				void *data = malloc( DEMO_RECORD_BUFFER_SIZE ); // X360TBD: How much memory is really needed here?
+				bf_read buf( "dem_stringtables", data, DEMO_RECORD_BUFFER_SIZE );
+				m_DemoFile.ReadStringTables( &buf );
+				buf.Seek( 0 );
+								
+				if ( !networkStringTableContainerClient->ReadStringTables( buf ) )
 				{
-					data = realloc( data, dataLen );
-					bf_read buf( "dem_stringtables", data, dataLen );
-					// did we successfully read
-					if ( m_DemoFile.ReadStringTables( &buf ) > 0 )
-					{
-						buf.Seek( 0 );
-						if ( !networkStringTableContainerClient->ReadStringTables( buf ) )
-						{
-							Host_Error( "Error parsing string tables during demo playback." );
-						}
-						break;
-					}
-
-					// Didn't fit.  Try doubling the size of the buffer
-					dataLen *= 2;
+					Host_Error( "Error parsing string tables during demo playback." );
 				}
-
-				if ( dataLen > DEMO_FILE_MAX_STRINGTABLE_SIZE )
-				{
-					Warning( "ReadPacket failed to read string tables. Trying to read string tables that's bigger than max string table size\n" );
-				}
-
 				free( data );
 			}
 			break;
@@ -1617,15 +1664,18 @@ CDemoPlayer::CDemoPlayer()
 	m_flTotalFPSVariability = 0.0f;
 	m_nTimeDemoCurrentFrame = -1; 
 	m_bPlayingBack = false;
-	m_bLoading = false;
 	m_bPlaybackPaused = false;
 	m_nSkipToTick = -1;
-	m_nSkipPacketsPlayed = 0;
 	m_nSnapshotTick = 0;
 	m_SnapshotFilename[0] = 0;
 	m_bResetInterpolation = false;
 	m_nPreviousTick = 0;
 	m_nEndTick = 0;
+	m_bPacketReadSuspended = false;
+	m_nRestartFilePos = -1;
+	m_pImportantEventData = NULL;
+	m_nTickToPauseOn = -1;
+	m_bSavedInterpolateState = true;
 }
 
 CDemoPlayer::~CDemoPlayer()
@@ -1643,8 +1693,7 @@ CDemoPlayer::~CDemoPlayer()
 //-----------------------------------------------------------------------------
 bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo )
 {
-	m_bLoading = true;
-
+	m_bPacketReadSuspended = false;
 	SCR_BeginLoadingPlaque();
 
 	// Disconnect from server or stop running one
@@ -1669,8 +1718,18 @@ bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo )
 		cl.demonum = -1;
 		return false;
 	}
-	
-	ConMsg ("Playing demo from %s.\n", filename);
+
+	if ( dh->playback_frames == 0 && dh->playback_ticks == 0 && dh->playback_time == 0 )
+	{
+		ConMsg( "Demo %s is incomplete\n", filename );
+	}
+	else
+	{
+		ConMsg( "Playing demo from %s.\n", filename );
+	}
+
+	m_ImportantTicks.RemoveAll();
+	m_ImportantGameEvents.RemoveAll();
 
 	// Now read in the directory structure.
 	m_bPlayingBack = true;
@@ -1718,9 +1777,28 @@ bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo )
 
 	scr_demo_override_fov = 0.0f;
 
-	m_bLoading = false;
-
 	return true;
+}
+
+void CDemoPlayer::RestartPlayback( void )
+{
+	if ( m_nRestartFilePos != -1 )
+	{
+		m_DemoFile.SeekTo( m_nRestartFilePos, true );
+		ResyncDemoClock();
+
+		cl.DeleteClientFrames( -1 );
+		cl.SetFrameTime( 0 );
+		cl.chokedcommands = 0;
+		cl.lastoutgoingcommand = -1;
+		cl.m_flNextCmdTime = net_time;
+		cl.events.RemoveAll();
+
+#ifndef DEDICATED
+		S_StopAllSounds( true );
+		g_ClientDLL->OnDemoPlaybackRestart();
+#endif
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -1830,7 +1908,7 @@ void CDemoPlayer::WriteTimeDemoResults( void )
 }
 
 
-void CDemoPlayer::PausePlayback( float seconds  )
+void CDemoPlayer::PausePlayback( float seconds )
 {
 	m_bPlaybackPaused = true;
 	
@@ -1853,6 +1931,9 @@ void CDemoPlayer::ResumePlayback()
 
 bool CDemoPlayer::CheckPausedPlayback()
 {
+	if ( m_bPacketReadSuspended )
+		return true; // When packet reading is suspended it trumps all other states
+
 	if ( demo_pauseatservertick.GetInt() > 0 )
 	{
 		if ( cl.GetServerTickCount() >= demo_pauseatservertick.GetInt() )
@@ -1947,6 +2028,319 @@ void CDemoPlayer::SetBenchframe( int tick, const char *filename )
 	{
 		Q_strncpy( m_SnapshotFilename, filename, sizeof(m_SnapshotFilename) );
 	}
+}
+
+void CDemoPlayer::SetImportantEventData( const KeyValues *pData )
+{
+	m_pImportantEventData = pData->MakeCopy();
+}
+
+void CDemoPlayer::GetImportantGameEventIDs()
+{
+	if ( m_ImportantGameEvents.Count() == 0 )
+	{
+		KeyValues *pCurrentEvent = m_pImportantEventData->GetFirstSubKey();
+		while( pCurrentEvent != NULL )
+		{
+			const char *pEventName = pCurrentEvent->GetName();
+			CGameEventDescriptor *descriptor = g_GameEventManager.GetEventDescriptor( pEventName );
+			
+			if ( descriptor )
+			{
+				DemoImportantGameEvent_t event;
+				event.nEventID = descriptor->eventid;
+				event.pszEventName = pEventName;
+				event.pszUIName = pCurrentEvent->GetString( "uiname" );
+				event.flSeekTimeBefore = pCurrentEvent->GetFloat( "seek_time_before", 0.0f );
+				event.flSeekForwardOffset = pCurrentEvent->GetFloat( "seek_back_offset", 0.0f );
+				event.flSeekBackwardOffset = pCurrentEvent->GetFloat( "seek_forward_offset", 0.0f );
+				event.bScanOnly = pCurrentEvent->GetBool( "scanonly" );
+				m_ImportantGameEvents.AddToTail( event );
+			}
+			else
+			{
+				Msg( "GetImportantGameEventIDs: Couldn't get descriptor for %s\n", pEventName );
+			}
+
+			pCurrentEvent = pCurrentEvent->GetNextKey();
+		}
+	}
+}
+
+void CDemoPlayer::ScanForImportantTicks()
+{
+	if ( m_ImportantTicks.Count() > 0 || m_ImportantGameEvents.Count() == 0 )
+		return;
+
+	// setup a string table for use while scanning
+	CNetworkStringTableContainer demoScanStringTables;
+	demoScanStringTables.AllowCreation( true );
+	
+	int numTables = networkStringTableContainerClient->GetNumTables();
+	for ( int i =0; i<numTables; i++)
+	{
+		// iterate through server tables
+		CNetworkStringTable *serverTable = 
+			(CNetworkStringTable*)networkStringTableContainerClient->GetTable( i );
+
+		if ( !serverTable )
+			continue;
+
+		// get matching client table
+		CNetworkStringTable *demoTable = 
+			(CNetworkStringTable*)demoScanStringTables.CreateStringTable(
+				serverTable->GetTableName(),
+				serverTable->GetMaxStrings(),
+				serverTable->GetUserDataSize(),
+				serverTable->GetUserDataSizeBits()
+				);
+
+		if ( !demoTable )
+		{
+			DevMsg("CDemoPlayer::ScanForImportantTicks: failed to create table \"%s\".\n ", serverTable->GetTableName() );
+			continue;
+		}
+
+		// make demo scan table an exact copy of server table
+		demoTable->CopyStringTable( serverTable ); 
+	}
+
+	demoScanStringTables.AllowCreation( false );
+
+	democmdinfo_t	info;
+	int				dummy;
+	char			buf[ NET_MAX_PAYLOAD ];
+
+	long			starting_position = m_DemoFile.GetCurPos( true );
+
+	m_DemoFile.SeekTo( 0, true );
+
+	// Read in the m_DemoHeader
+	demoheader_t *dh = m_DemoFile.ReadDemoHeader();
+	if ( !dh )
+	{
+		ConMsg( "Failed to read demo header while scanning for important ticks.\n" );
+		m_DemoFile.SeekTo( starting_position, true );
+		return;
+	}
+ 
+	int previousTick = 0, nDemoPackets = 0;
+	bool demofinished = false;
+	while ( !demofinished )
+	{
+		int			tick = 0;
+		byte		cmd;
+
+		bool swallowmessages = true;
+		do
+		{
+			m_DemoFile.ReadCmdHeader( cmd, tick );
+
+			// COMMAND HANDLERS
+			switch ( cmd )
+			{
+			case dem_synctick:
+				break;
+			case dem_stop:
+				{
+					swallowmessages = false;
+					demofinished = true;
+				}
+				break;
+			case dem_consolecmd:
+				{
+					m_DemoFile.ReadConsoleCommand();
+				}
+				break;
+			case dem_datatables:
+				{
+					m_DemoFile.ReadNetworkDataTables( NULL );
+				}
+				break;
+			case dem_stringtables:
+				{
+					void *data = malloc( DEMO_RECORD_BUFFER_SIZE );
+					bf_read buf( "dem_stringtables", data, DEMO_RECORD_BUFFER_SIZE );
+					m_DemoFile.ReadStringTables( &buf );
+					buf.Seek( 0 );
+								
+					if ( !demoScanStringTables.ReadStringTables( buf ) )
+					{
+						Host_Error( "Error parsing string tables during demo scan." );
+					}
+					free( data );
+				}
+				break;
+			case dem_usercmd:
+				{
+					m_DemoFile.ReadUserCmd( NULL, dummy );
+					
+				}
+				break;
+			case dem_packet:
+				nDemoPackets++;
+				// fall through
+			default:
+				{
+					swallowmessages = false;
+				}
+				break;
+			}
+		}
+		while ( swallowmessages );
+
+		if ( demofinished )
+		{
+			break;
+		}
+
+		m_DemoFile.ReadCmdInfo( info );
+		m_DemoFile.ReadSequenceInfo( dummy, dummy ); 
+
+		int length = m_DemoFile.ReadRawData( buf,  NET_MAX_PAYLOAD );
+
+		if ( length > 0 )
+		{
+			bf_read message;
+			message.StartReading( buf,  length );
+
+			CNetChan *pNetChannel = ( CNetChan * ) cl.m_NetChannel;
+
+			while ( true )
+			{
+				if ( message.IsOverflowed() )
+				{
+					Msg( "Packet message is overflowed while scanning for important ticks!\n" );
+					break;
+				}	
+
+				// Are we at the end?
+				if ( message.GetNumBitsLeft() < NETMSG_TYPE_BITS )
+				{
+					break;
+				}
+
+				// see if we have a registered message object for this type
+				unsigned char cmd = message.ReadUBitLong( NETMSG_TYPE_BITS );
+				INetMessage* netmsg = pNetChannel->FindMessage( cmd );
+				if ( netmsg && netmsg->ReadFromBuffer( message ) )
+				{
+					if ( netmsg->GetType() == svc_GameEvent ) // only care about game events
+					{
+						SVC_GameEvent* msg = static_cast<SVC_GameEvent*>(netmsg);
+						int eventid = msg->m_DataIn.ReadUBitLong( MAX_EVENT_BITS );
+
+						for ( int nEvent = 0; nEvent < m_ImportantGameEvents.Count(); nEvent++ )
+						{
+							if ( eventid == m_ImportantGameEvents[nEvent].nEventID )
+							{
+								DemoImportantTick_t importantTick;
+								importantTick.nTick = tick;
+								importantTick.nPreviousTick = previousTick;
+								importantTick.nImportanGameEventIndex = nEvent;
+								importantTick.bCanDirectSeek = false;
+								bool bIgnore = false;
+
+								if ( !m_ImportantGameEvents[nEvent].bScanOnly )
+								{
+									if ( !bIgnore )
+										m_ImportantTicks.AddToTail( importantTick );
+								}
+								break;
+							}
+						}
+					}
+					else if ( netmsg->GetType() == svc_UpdateStringTable )
+					{
+						SVC_UpdateStringTable* msg = static_cast<SVC_UpdateStringTable*>(netmsg);
+
+						CNetworkStringTable* table = (CNetworkStringTable*)
+							demoScanStringTables.GetTable( msg->m_nTableID );
+
+						table->ParseUpdate( msg->m_DataIn, msg->m_nChangedEntries );
+					}
+				}
+			}
+		}
+		previousTick = tick;
+	}
+
+	demoScanStringTables.RemoveAllTables();
+
+	m_DemoFile.SeekTo( starting_position, true );
+
+	if ( m_DemoFile.m_DemoHeader.playback_time == 0.0f && m_DemoFile.m_DemoHeader.playback_ticks == 0 && m_DemoFile.m_DemoHeader.playback_frames == 0 )
+	{
+		// this is a corrupt/incomplete file
+		if ( !demo_strict_validation.GetInt() && previousTick > 1 && nDemoPackets > 1 )
+		{
+			m_DemoFile.m_DemoHeader.playback_ticks = previousTick;
+			if ( m_nTickToPauseOn == -1 )
+			{
+				m_nTickToPauseOn = previousTick;
+			}
+			m_DemoFile.m_DemoHeader.playback_frames = nDemoPackets - 1;
+			m_DemoFile.m_DemoHeader.playback_time = previousTick * host_state.interval_per_tick;
+
+			// and we are allowed to "heal" it
+			Msg( "Attempting to heal incomplete demo file: assuming %d ticks, %d frames, %.2f seconds @%.0fHz\n", m_DemoFile.m_DemoHeader.playback_ticks, m_DemoFile.m_DemoHeader.playback_frames, m_DemoFile.m_DemoHeader.playback_time, 1.0f / host_state.interval_per_tick );
+		}
+	}
+}
+
+int CDemoPlayer::FindNextImportantTick( int nCurrentTick, const char *pEventName /* = NULL */ )
+{
+	FOR_EACH_VEC( m_ImportantTicks, i )
+	{
+		if ( m_ImportantTicks[ i ].nTick > nCurrentTick )
+		{
+			if ( pEventName == NULL || V_stricmp( m_ImportantGameEvents[ m_ImportantTicks[ i ].nImportanGameEventIndex ].pszEventName, pEventName ) == 0 )
+			{
+				return i;
+			}
+		}
+	}
+
+	return -1;
+}
+
+int CDemoPlayer::FindPreviousImportantTick( int nCurrentTick, const char *pEventName /* = NULL */ )
+{
+	FOR_EACH_VEC_BACK( m_ImportantTicks, i )
+	{
+		if ( m_ImportantTicks[ i ].nTick < nCurrentTick )
+		{
+			if ( pEventName == NULL || V_stricmp( m_ImportantGameEvents[ m_ImportantTicks[ i ].nImportanGameEventIndex ].pszEventName, pEventName ) == 0 )
+			{
+				return i;
+			}
+		}
+	}
+
+	return -1;
+}
+
+const DemoImportantTick_t *CDemoPlayer::GetImportantTick( int nIndex )
+{
+	if ( m_ImportantTicks.IsValidIndex( nIndex ) )
+	{
+		return &m_ImportantTicks[ nIndex ];
+	}
+
+	return NULL;
+}
+
+const DemoImportantGameEvent_t *CDemoPlayer::GetImportantGameEvent( const char *pszEventName )
+{
+	FOR_EACH_VEC( m_ImportantGameEvents, i )
+	{
+		if ( V_strcasecmp( m_ImportantGameEvents[ i ].pszEventName, pszEventName ) == 0 )
+		{
+			return &m_ImportantGameEvents[ i ];
+		}
+	}
+
+	return NULL;
 }
 
 static bool ComputeNextIncrementalDemoFilename( char *name, int namesize )
@@ -2342,19 +2736,6 @@ CON_COMMAND( demo_gototick, "Skips to a tick in demo." )
 	demoplayer->SkipToTick( nTick, bRelative, bPause );
 }
 
-CON_COMMAND( demo_setendtick, "Sets end demo playback tick. Set to 0 to disable." )
-{
-	if ( args.ArgC() != 2 )
-	{
-		Msg( "Syntax: demo_setendtick <tick>\n" );
-		return;
-	}
-
-	int nTick = atoi( args[1] );
-
-	demoplayer->SetEndTick( nTick );
-}
-
 CON_COMMAND( demo_timescale, "Sets demo replay speed." )
 {
 	float fScale = 1.0f;
@@ -2371,9 +2752,6 @@ CON_COMMAND( demo_timescale, "Sets demo replay speed." )
 bool CDemoPlayer::OverrideView( democmdinfo_t& info )
 {
 	if ( g_pDemoUI && g_pDemoUI->OverrideView( info, GetPlaybackTick() ) )
-		return true;
-
-	if ( g_pDemoUI2 && g_pDemoUI2->OverrideView( info, GetPlaybackTick() ) )
 		return true;
 
 	if ( demoaction && demoaction->OverrideView( info, GetPlaybackTick() ) )

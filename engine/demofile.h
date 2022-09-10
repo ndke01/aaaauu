@@ -11,7 +11,6 @@
 #endif
 
 #define DEMO_FILE_UTLBUFFER 1
-#define DEMO_FILE_MAX_STRINGTABLE_SIZE 5000000 // 5 mb
 
 #include "demo.h"
 
@@ -84,5 +83,7 @@ public:
 	bool			m_bAllowHeaderWrite;
 	bool			m_bIsStreamBuffer;
 };
+
+#define DEMO_RECORD_BUFFER_SIZE 2*1024*1024 // temp buffer big enough to fit both string tables and server classes
 
 #endif // DEMOFILE_H

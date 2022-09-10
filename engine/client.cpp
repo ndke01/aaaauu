@@ -281,6 +281,12 @@ bool CClientState::SetSignonState ( int state, int count )
 
 				if ( IsPC() && !demoplayer->IsPlayingBack() )
 				{
+					// When playing back a demo we need to suspend packet reading here
+					if ( demoplayer->IsPlayingBack() )
+					{
+						demoplayer->SetPacketReadSuspended( true );
+					}
+
 					// start making sure we have all the specified resources
 					StartUpdatingSteamResources();
 				}
@@ -1771,6 +1777,11 @@ void CClientState::FinishSignonState_New()
 	// make sure we're still in the right signon state
 	if (m_nSignonState != SIGNONSTATE_NEW)
 		return;
+
+	if ( demoplayer->IsPlayingBack() )
+	{
+		demoplayer->SetPacketReadSuspended( false );
+	}
 
 	if ( !m_bMarkedCRCsUnverified )
 	{

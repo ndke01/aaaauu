@@ -18,6 +18,8 @@
 class CUtlBuffer;
 class CDemoFile;
 class ServerClass;
+struct DemoImportantTick_t;
+struct DemoImportantGameEvent_t;
 
 abstract_class IDemoRecorder 
 {
@@ -52,6 +54,7 @@ public:
 	virtual CDemoFile *GetDemoFile() = 0;
 	virtual int		GetPlaybackStartTick( void ) = 0;
 	virtual int		GetPlaybackTick( void ) = 0;
+	virtual float	GetTicksPerFrame( void ) = 0;
 	virtual int		GetTotalTicks( void ) = 0;
 	
 	virtual bool	StartPlayback( const char *filename, bool bAsTimeDemo ) = 0;
@@ -68,6 +71,7 @@ public:
 	virtual void	PausePlayback( float seconds ) = 0; // pause playback n seconds, -1 = forever
 	virtual void	SkipToTick( int tick, bool bRelative, bool bPause ) = 0; // goto a specific tick, 0 = start, -1 = end
 	virtual void	SetEndTick( int tick ) = 0;	// set end tick
+	virtual void	SkipToImportantTick( const DemoImportantTick_t *pTick ) = 0;
 	virtual void	ResumePlayback( void ) = 0; // resume playback
 	virtual void	StopPlayback( void ) = 0;	// stop playback, close file
 	virtual void	InterpolateViewpoint() = 0; // override viewpoint
@@ -79,7 +83,13 @@ public:
 	virtual bool	ShouldLoopDemos() = 0;		// if we're in "startdemos" - should we loop?
 	virtual void	OnLastDemoInLoopPlayed() = 0;	// Last demo of "startdemos" just completed
 
-	virtual bool	IsLoading( void ) = 0; // true if demo is currently loading
+	virtual void SetPacketReadSuspended( bool bSuspendPacketReading ) = 0;
+	
+	virtual void	SetImportantEventData( const KeyValues *pData ) = 0;
+	virtual int		FindNextImportantTick( int nCurrentTick, const char *pEventName = NULL ) = 0; // -1 = no next important tick
+	virtual int		FindPreviousImportantTick( int nCurrentTick, const char *pEventName = NULL ) = 0; // -1 = no previous important tick
+	virtual const DemoImportantTick_t *GetImportantTick( int nIndex ) = 0;
+	virtual const DemoImportantGameEvent_t *GetImportantGameEvent( const char *pszEventName ) = 0;
 };
 
 extern IDemoPlayer *demoplayer;	// reference to current demo player

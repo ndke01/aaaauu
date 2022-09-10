@@ -212,6 +212,8 @@ public:
 	void		DecrementQueuedPackets();
 	bool		HasQueuedPackets() const;
 
+	INetMessage *FindMessage(int type);
+
 private:
 	
 	void	FlowReset( void );
@@ -241,8 +243,6 @@ private:
 	subChannel_s *GetFreeSubChannel(); // NULL == all subchannels in use
 	void	UpdateSubChannels( void );
 	void	SendTCPData( void );
-
-	INetMessage *FindMessage(int type);
 
 	static bool HandleUpload( dataFragments_t *data, INetChannelHandler *MessageHandler );
 

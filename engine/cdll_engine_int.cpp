@@ -486,6 +486,7 @@ public:
 	virtual int  GetDemoPlaybackStartTick( void );
 	virtual float GetDemoPlaybackTimeScale( void );
 	virtual int  GetDemoPlaybackTotalTicks( void );
+	virtual void SetDemoImportantEventData( const KeyValues *pData ) OVERRIDE;
 	virtual bool IsPaused( void );
 	virtual bool IsTakingScreenshot( void );
 	virtual bool IsHLTV( void );
@@ -550,7 +551,6 @@ public:
 	virtual void ServerCmdKeyValues( KeyValues *pKeyValues );
 
 	virtual bool IsSkippingPlayback( void );
-	virtual bool IsLoadingDemo( void );
 
 	virtual bool IsPlayingDemoALocallyRecordedDemo();
 
@@ -1319,6 +1319,11 @@ bool CEngineClient::IsPlayingTimeDemo( void )
 	return demoplayer->IsPlayingTimeDemo();
 }
 
+void CEngineClient::SetDemoImportantEventData( const KeyValues *pData )
+{
+	demoplayer->SetImportantEventData( pData );
+}
+
 bool CEngineClient::IsPaused( void )
 {
 	return cl.IsPaused();
@@ -1622,11 +1627,6 @@ void CEngineClient::ServerCmdKeyValues( KeyValues *pKeyValues )
 bool CEngineClient::IsSkippingPlayback( void )
 {
 	return demoplayer->IsSkipping();
-}
-
-bool CEngineClient::IsLoadingDemo( void )
-{
-	return demoplayer->IsLoading();
 }
 
 bool CEngineClient::IsPlayingDemoALocallyRecordedDemo()

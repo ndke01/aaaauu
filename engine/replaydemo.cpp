@@ -265,36 +265,13 @@ void CReplayDemoRecorder::RecordServerClasses( ServerClass *pClasses )
 
 void CReplayDemoRecorder::RecordStringTables()
 {
-	// !KLUDGE! It would be nice if the bit buffer could write into a stream
-	// with the power to grow itself.  But it can't.  Hence this really bad
-	// kludge
-	void *data = NULL;
-	int dataLen = 512 * 1024;
-	while ( dataLen <= DEMO_FILE_MAX_STRINGTABLE_SIZE )
-	{
-		data = realloc( data, dataLen );
-		bf_write buf( data, dataLen );
-		buf.SetDebugName("CReplayDemoRecorder::RecordStringTables");
-		buf.SetAssertOnOverflow( false ); // Doesn't turn off all the spew / asserts, but turns off one
-		networkStringTableContainerServer->WriteStringTables( buf );
+	byte data[256 * 1024];
+	bf_write buf( data, sizeof(data) );
 
-		// Did we fit?
-		if ( !buf.IsOverflowed() )
-		{
+	networkStringTableContainerServer->WriteStringTables( buf );
 
-			// Now write the buffer into the demo file
-			m_DemoFile.WriteStringTables( &buf, GetRecordingTick() );
-			break;
-		}
-
-		// Didn't fit.  Try doubling the size of the buffer
-		dataLen *= 2;
-	}
-	
-	if ( dataLen > DEMO_FILE_MAX_STRINGTABLE_SIZE )
-	{
-		Warning( "Failed to RecordStringTables. Trying to record string table that's bigger than max string table size\n" );
-	}
+	// Now write the buffer into the demo file
+	m_DemoFile.WriteStringTables( &buf, GetRecordingTick() );
 
 	free(data);
 }

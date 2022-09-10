@@ -221,22 +221,10 @@ void CHLTVDemoRecorder::RecordCommand( const char *cmdstring )
 
 void CHLTVDemoRecorder::RecordServerClasses( ServerClass *pClasses )
 {
-	char *pBigBuffer;
+	// to big for stack
 	CUtlBuffer bigBuff;
-
-	int buffSize = 256*1024;
-	if ( !IsX360() )
-	{
-		pBigBuffer = (char*)stackalloc( buffSize );
-	}
-	else
-	{
-		// keep temp large allocations off of stack
-		bigBuff.EnsureCapacity( buffSize );
-		pBigBuffer = (char*)bigBuff.Base();
-	}
-
-	bf_write buf( pBigBuffer, buffSize );
+	bigBuff.EnsureCapacity( DEMO_RECORD_BUFFER_SIZE );
+	bf_write buf( bigBuff.Base(), DEMO_RECORD_BUFFER_SIZE );
 
 	// Send SendTable info.
 	DataTable_WriteSendTablesBuffer( pClasses, &buf );
@@ -250,39 +238,15 @@ void CHLTVDemoRecorder::RecordServerClasses( ServerClass *pClasses )
 
 void CHLTVDemoRecorder::RecordStringTables()
 {
+	void *data = malloc( DEMO_RECORD_BUFFER_SIZE );
+	bf_write buf( data, DEMO_RECORD_BUFFER_SIZE );
 
-	// !KLUDGE! It would be nice if the bit buffer could write into a stream
-	// with the power to grow itself.  But it can't.  Hence this really bad
-	// kludge
-	void *data = NULL;
-	int dataLen = 512 * 1024;
-	while ( dataLen <= DEMO_FILE_MAX_STRINGTABLE_SIZE )
-	{
-		data = realloc( data, dataLen );
-		bf_write buf( data, dataLen );
-		buf.SetDebugName("CHLTVDemoRecorder_StringTables");
-		buf.SetAssertOnOverflow( false ); // Doesn't turn off all the spew / asserts, but turns off one
-		networkStringTableContainerServer->WriteStringTables( buf );
+	networkStringTableContainerServer->WriteStringTables( buf );
 
-		// Did we fit?
-		if ( !buf.IsOverflowed() )
-		{
+	// Now write the buffer into the demo file
+	m_DemoFile.WriteStringTables( &buf, GetRecordingTick() );
 
-			// Now write the buffer into the demo file
-			m_DemoFile.WriteStringTables( &buf, GetRecordingTick() );
-			break;
-		}
-
-		// Didn't fit.  Try doubling the size of the buffer
-		dataLen *= 2;
-	}
-
-	if ( dataLen > DEMO_FILE_MAX_STRINGTABLE_SIZE )
-	{
-		Warning( "Failed to RecordStringTables. Trying to record string table that's bigger than max string table size\n" );
-	}
-
-	free(data);
+	free( data );
 }
 
 int CHLTVDemoRecorder::WriteSignonData()

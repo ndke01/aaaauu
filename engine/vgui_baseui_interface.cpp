@@ -731,7 +731,7 @@ void CEngineVGui::Init()
 
 		// Install demo playback/editing UI
 		CDemoUIPanel::InstallDemoUI( staticEngineToolsPanel );
-		CDemoUIPanel2::Install( staticClientDLLPanel, staticEngineToolsPanel, true );
+		//CDemoUIPanel2::Install( staticClientDLLPanel, staticEngineToolsPanel, true );
 
 		// Install fog control panel UI
 		CFogUIPanel::InstallFogUI( staticEngineToolsPanel );

@@ -138,6 +138,7 @@ public: // IDemoPlayer interface
 	int		GetPlaybackStartTick( void );
 	int		GetPlaybackTick( void );
 	int		GetTotalTicks( void );
+	float	GetTicksPerFrame( void );
 	
 	bool	StartPlayback( const char *filename, bool bAsTimeDemo );
 
@@ -153,6 +154,7 @@ public: // IDemoPlayer interface
 	void	PausePlayback( float seconds ) {}
 	void	SkipToTick( int tick, bool bRelative, bool bPause ) {}
 	void	SetEndTick( int tick) {}
+	void	SkipToImportantTick( const DemoImportantTick_t *pTick ) {};
 	void	ResumePlayback( void ) {}
 	void	StopPlayback( void ) {}
 	void	InterpolateViewpoint() {}
@@ -164,7 +166,13 @@ public: // IDemoPlayer interface
 	bool	ShouldLoopDemos() { return true; }
 	void	OnLastDemoInLoopPlayed() {}
 
-	bool	IsLoading( void ) { return false; } // true if demo is currently loading
+	void SetPacketReadSuspended( bool bSuspendPacketReading ) {};
+	
+	void	SetImportantEventData( const KeyValues *pData ) {};
+	int		FindNextImportantTick( int nCurrentTick, const char *pEventName = NULL ) { return -1; } // -1 = no next important tick
+	int		FindPreviousImportantTick( int nCurrentTick, const char *pEventName = NULL ) { return -1; } // -1 = no previous important tick
+	const DemoImportantTick_t *GetImportantTick( int nIndex ) { return NULL; }
+	const DemoImportantGameEvent_t *GetImportantGameEvent( const char *pszEventName ) { return NULL; }
 
 public:
 	void	StartMaster(CGameClient *client); // start HLTV server as master proxy

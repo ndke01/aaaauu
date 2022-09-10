@@ -2062,10 +2062,10 @@ void CDemoSmootherPanel::OnToggleKeyFrame( void )
 			g_pDemoUI->GetDriveViewPoint( p->vecmoved, p->angmoved );
 		}
 
-		if ( g_pDemoUI2->IsInDriveMode() )
-		{
-			g_pDemoUI2->GetDriveViewPoint( p->vecmoved, p->angmoved );
-		}
+		//if ( g_pDemoUI2->IsInDriveMode() )
+		//{
+		//	g_pDemoUI2->GetDriveViewPoint( p->vecmoved, p->angmoved );
+		//}
 
 		p->samplepoint = true;
 	}
@@ -2096,7 +2096,7 @@ void CDemoSmootherPanel::OnToggleLookTarget( void )
 	{
 		QAngle angles;
 		g_pDemoUI->GetDriveViewPoint( p->vectarget, angles );
-		g_pDemoUI2->GetDriveViewPoint( p->vectarget, angles );
+		//g_pDemoUI2->GetDriveViewPoint( p->vectarget, angles );
 
 		p->targetpoint = true;
 	}
@@ -2436,7 +2436,7 @@ void CDemoSmootherPanel::OnSetView()
 	QAngle angle = p->info.GetViewAngles();
 
 	g_pDemoUI->SetDriveViewPoint( origin, angle );
-	g_pDemoUI2->SetDriveViewPoint( origin, angle );
+	//g_pDemoUI2->SetDriveViewPoint( origin, angle );
 }
 
 //-----------------------------------------------------------------------------

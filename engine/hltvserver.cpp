@@ -1821,6 +1821,11 @@ int CHLTVServer::GetTotalTicks(void)
 	return m_DemoFile.m_DemoHeader.playback_ticks;	
 }
 
+float CHLTVServer::GetTicksPerFrame(void)
+{
+	return m_DemoFile.m_DemoHeader.playback_ticks / m_DemoFile.m_DemoHeader.playback_frames;
+}
+
 bool CHLTVServer::StartPlayback( const char *filename, bool bAsTimeDemo )
 {
 	Clear();
@@ -1920,30 +1925,15 @@ void CHLTVServer::ReadCompleteDemoFile()
 			break;
 		case dem_stringtables:
 			{
-				void *data = NULL;
-				int dataLen = 512 * 1024;
-				while ( dataLen <= DEMO_FILE_MAX_STRINGTABLE_SIZE )
-				{
-					data = realloc( data, dataLen );
-					bf_read buf( "dem_stringtables", data, dataLen );
-					// did we successfully read
-					if ( m_DemoFile.ReadStringTables( &buf ) > 0 )
-					{
-						buf.Seek( 0 );
-						if ( !networkStringTableContainerClient->ReadStringTables( buf ) )
-						{
-							Host_Error( "Error parsing string tables during demo playback." );
-						}
-						break;
-					}
+				void *data = malloc( 512*1024 ); // X360TBD: How much memory is really needed here?
+				bf_read buf( "dem_stringtables", data, 512*1024 );
 
-					// Didn't fit.  Try doubling the size of the buffer
-					dataLen *= 2;
-				}
+				m_DemoFile.ReadStringTables( &buf );
+				buf.Seek( 0 );
 
-				if ( dataLen > DEMO_FILE_MAX_STRINGTABLE_SIZE )
+				if ( !networkStringTableContainerClient->ReadStringTables( buf ) )
 				{
-					Warning( "ReadCompleteDemoFile failed to read string tables. Trying to read string tables that's bigger than max string table size\n" );
+					Host_Error( "Error parsing string tables during demo playback." );
 				}
 
 				free( data );

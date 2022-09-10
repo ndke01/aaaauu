@@ -677,6 +677,7 @@ public:
 	virtual void			OnDemoRecordStart( char const* pDemoBaseName );
 	virtual void			OnDemoRecordStop();
 	virtual void			OnDemoPlaybackStart( char const* pDemoBaseName );
+	virtual void			OnDemoPlaybackRestart();
 	virtual void			OnDemoPlaybackStop();
 
 	virtual bool			ShouldDrawDropdownConsole();
@@ -2507,6 +2508,38 @@ void CHLClient::OnDemoPlaybackStart( char const* pDemoBaseName )
 	V_snprintf( szRagdollFile, sizeof(szRagdollFile), "%s.dmx", pDemoBaseName );
 	CReplayRagdollCache::Instance().Init( szRagdollFile );
 #endif
+
+	KeyValues *pImportantEvents = new KeyValues( "DemoImportantEvents" );
+	if ( pImportantEvents )
+	{
+		pImportantEvents->LoadFromFile( g_pFullFileSystem, "resource/DemoImportantEvents.res" );
+		engine->SetDemoImportantEventData( pImportantEvents );
+		pImportantEvents->deleteThis();
+	}
+}
+
+void CHLClient::OnDemoPlaybackRestart()
+{
+	/* Removed for partner depot */
+	// PiMoN: reversed from retail binaries, why the fuck was this even deleted?
+#if 0
+	CBaseHudChat* pHudChat = (CBaseHudChat*) GET_HUDELEMENT( CHudChat );
+	if ( pHudChat )
+		pHudChat->ClearHistory();
+#endif
+
+	gHUD.ResetHUD();
+	vieweffects->ClearAllShakes(); // I am not sure this is the right function, but I don't see it being anything else
+	engine->ClientCmd( "r_cleardecals permanent\n" );
+
+	C_BasePlayer* pLocalPlayer = C_BasePlayer::GetLocalPlayer();
+	if ( pLocalPlayer )
+	{
+		CLocalPlayerFilter filter;
+		CBaseEntity::EmitSound( filter, pLocalPlayer->entindex(), "Music.StopAllExceptMusic" );
+	}
+
+	Soundscape_OnStopAllSounds();
 }
 
 void CHLClient::OnDemoPlaybackStop()

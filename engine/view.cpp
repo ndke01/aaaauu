@@ -323,10 +323,10 @@ public:
 			g_pDemoUI->DrawDebuggingInfo();
 		}
 
-		if ( g_pDemoUI2 )
-		{
-			g_pDemoUI2->DrawDebuggingInfo();
-		}
+		//if ( g_pDemoUI2 )
+		//{
+		//	g_pDemoUI2->DrawDebuggingInfo();
+		//}
 
 		SpatialPartition()->DrawDebugOverlays();
 

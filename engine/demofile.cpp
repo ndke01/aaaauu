@@ -46,6 +46,8 @@ int CDbgPrint::s_nIndent = 0;
 #define DemoFileDbg(_txt) (void)0
 #endif
 
+ConVar demo_strict_validation( "demo_strict_validation", "0" );
+
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
@@ -370,6 +372,12 @@ int CDemoFile::ReadRawData( char *buffer, int length )
 
 	// read data into buffer
 	m_pBuffer->Get( buffer, size );
+	if ( !m_pBuffer || !m_pBuffer->IsValid() )
+	{
+		if ( demo_strict_validation.GetInt() )
+			Host_EndGame( true, "Error reading demo message data.\n" );
+		return -1;
+	}
 
 	return size;
 }

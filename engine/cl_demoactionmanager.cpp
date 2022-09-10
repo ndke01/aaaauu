@@ -363,10 +363,10 @@ void CDemoActionManager::OnVDMLoaded( char const *demfilename )
 		g_pDemoUI->OnVDMChanged();
 	}
 
-	if ( g_pDemoUI2 )
-	{
-		g_pDemoUI2->OnVDMChanged();
-	}
+	//if ( g_pDemoUI2 )
+	//{
+	//	g_pDemoUI2->OnVDMChanged();
+	//}
 }
 
 

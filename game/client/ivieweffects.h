@@ -47,6 +47,7 @@ public:
 	// Save / Restore
 	virtual void	Save( ISave *pSave ) = 0;
 	virtual void	Restore( IRestore *pRestore, bool ) = 0;
+	virtual void	ClearAllShakes( void ) = 0;
 };
 
 extern IViewEffects *vieweffects;

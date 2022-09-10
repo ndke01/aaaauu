@@ -61,6 +61,25 @@ class CRenamedRecvTableInfo;
 class CMouthInfo;
 class IConVar;
 
+struct DemoImportantGameEvent_t
+{
+	int			nEventID;
+	const char	*pszEventName;
+	const char	*pszUIName;
+	float		flSeekTimeBefore;			// time in seconds before the event to seek to
+	float		flSeekForwardOffset;		// when searching forward to find the next instance of this event, first offset forward by this much time
+	float		flSeekBackwardOffset;		// when searching backwards to find the previous instance of this event, first offset back by this much time
+	bool		bScanOnly;
+};
+
+struct DemoImportantTick_t
+{
+	int nImportanGameEventIndex;
+	int nTick;
+	int nPreviousTick;
+	bool bCanDirectSeek;
+};
+
 //-----------------------------------------------------------------------------
 // Purpose: This data structure is filled in by the engine when the client .dll requests information about
 //  other players that the engine knows about
@@ -580,6 +599,8 @@ public:
 	virtual void DisconnectInternal() = 0;
 
 	virtual int GetInstancesRunningCount( ) = 0;
+	
+	virtual void SetDemoImportantEventData( const KeyValues *pData ) = 0;
 };
 
 
@@ -730,6 +751,7 @@ public:
 	virtual void			OnDemoRecordStart( char const* pDemoBaseName ) = 0;
 	virtual void			OnDemoRecordStop() = 0;
 	virtual void			OnDemoPlaybackStart( char const* pDemoBaseName ) = 0;
+	virtual void			OnDemoPlaybackRestart() = 0;
 	virtual void			OnDemoPlaybackStop() = 0;
 
 	// Draw the console overlay?

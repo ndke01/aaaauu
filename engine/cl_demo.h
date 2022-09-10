@@ -24,14 +24,6 @@ struct DemoCommandQueue
 	int				filepos;
 };
 
-// When skipping forward through a replay it is important to stop
-// occasionally and process the backlog of packets. Otherwise if you
-// skip forward too far you will cause data structures to grow far
-// beyond their intended size. This can lead to overflows and out-of-memory
-// errors, and it can waste memory because some of these data structures
-// never release their memory after hitting a high-water mark.
-const unsigned nMaxConsecutiveSkipPackets = 100;
-
 class CDemoPlayer : public IDemoPlayer
 {
 
@@ -45,12 +37,15 @@ public: // IDemoPlayer interface implementation:
 	virtual void	PausePlayback( float seconds );
 	virtual void	SkipToTick( int tick, bool bRelative, bool bPause );
 	virtual void	SetEndTick( int tick );
+	virtual void	SkipToImportantTick( const DemoImportantTick_t *pTick );
 	virtual void	ResumePlayback( void );
 	virtual void	StopPlayback( void );
+	virtual void	RestartPlayback( void );
 
 	virtual int		GetPlaybackStartTick( void );
 	virtual int		GetPlaybackTick( void );
 	virtual float	GetPlaybackTimeScale( void );
+	virtual float	GetTicksPerFrame( void );
 	virtual int		GetTotalTicks( void );
 
 	virtual bool	IsPlayingBack( void );
@@ -68,7 +63,7 @@ public: // IDemoPlayer interface implementation:
 	virtual bool	ShouldLoopDemos() { return true; }
 	virtual void	OnLastDemoInLoopPlayed() {}
 
-	virtual bool	IsLoading( void );
+	void	SetPacketReadSuspended( bool bSuspendPacketReading );
 
 public:	// other public functions
 	void	MarkFrame( float flFPSVariability );
@@ -78,6 +73,15 @@ public:	// other public functions
 	void	WriteTimeDemoResults( void );
 	bool	ParseAheadForInterval( int curtick, int intervalticks );
 	void	InterpolateDemoCommand( int targettick, DemoCommandQueue& prev, DemoCommandQueue& next );
+	
+	void	SetImportantEventData( const KeyValues *pData ) OVERRIDE;
+	void	GetImportantGameEventIDs();
+	void	ScanForImportantTicks( void );
+	int		FindNextImportantTick( int nCurrentTick, const char *pEventName = NULL ) OVERRIDE; // -1 = no next important tick
+	int		FindPreviousImportantTick( int nCurrentTick, const char *pEventName = NULL ) OVERRIDE; // -1 = no previous important tick
+	
+	const DemoImportantTick_t *GetImportantTick( int nIndex ) OVERRIDE;
+	const DemoImportantGameEvent_t *GetImportantGameEvent( const char *pszEventName ) OVERRIDE;
 
 protected:
 	bool	OverrideView( democmdinfo_t& info );
@@ -96,9 +100,8 @@ public:
 	float			m_flPlaybackRateModifier;
 	int				m_nSkipToTick;	// skip to tick ASAP, -1 = off
 	int				m_nEndTick; // if nonzero, stop playback once we reach this tick
-	bool			m_bLoading; // true if demo is loading
-
-	unsigned		m_nSkipPacketsPlayed; // Track consecutive skip packets returned to avoid excess
+	bool			m_bPacketReadSuspended;
+	int				m_nTickToPauseOn;
 
 	// view origin/angle interpolation:
 	CUtlVector< DemoCommandQueue >	m_DestCmdInfo;
@@ -117,6 +120,15 @@ public:
 	// benchframe stuff
 	int				m_nSnapshotTick;
 	char			m_SnapshotFilename[MAX_OSPATH];
+
+	// important tick stuff
+	CUtlVector< DemoImportantGameEvent_t >			m_ImportantGameEvents;
+	CUtlVector< DemoImportantTick_t >				m_ImportantTicks;
+	KeyValues										*m_pImportantEventData;
+
+private:
+	int				m_nRestartFilePos;
+	bool			m_bSavedInterpolateState;
 };
 
 class CDemoRecorder : public IDemoRecorder 
