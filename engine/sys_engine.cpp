@@ -368,7 +368,7 @@ void CEngine::Frame( void )
 		if ( nSleepNS && sleep_when_meeting_framerate.GetInt() )
 		{
 			TM_ZONE( TELEMETRY_LEVEL0, TMZF_NONE, "Engine Nano Sleep" );
-			ThreadNanoSleep( nSleepNS );
+			ThreadSleep( nSleepNS );
 		}
 #else //POSIX
 		float fSleepMS = ( m_flMinFrameTime - m_flFrameTime ) * 1000;
