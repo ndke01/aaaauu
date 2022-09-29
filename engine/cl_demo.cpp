@@ -1168,10 +1168,11 @@ netpacket_t *CDemoPlayer::ReadPacket( void )
 
 	Assert( IsPlayingBack() );
 
-	if ( m_nTimeDemoCurrentFrame >= 0 )
+	if ( m_nTimeDemoCurrentFrame >= 0 && !m_bImportantTicksScanned )
 	{
 		GetImportantGameEventIDs();
 		ScanForImportantTicks();
+		m_bImportantTicksScanned = true;
 	}
 
 	// External editor has paused playback
@@ -1662,7 +1663,8 @@ CDemoPlayer::CDemoPlayer()
 	m_nTimeDemoStartFrame = -1;	
 	m_flTimeDemoStartTime = 0.0f;	
 	m_flTotalFPSVariability = 0.0f;
-	m_nTimeDemoCurrentFrame = -1; 
+	m_nTimeDemoCurrentFrame = -1;
+	m_bImportantTicksScanned = false;
 	m_bPlayingBack = false;
 	m_bPlaybackPaused = false;
 	m_nSkipToTick = -1;
@@ -1763,6 +1765,7 @@ bool CDemoPlayer::StartPlayback( const char *filename, bool bAsTimeDemo )
 	m_bTimeDemo = bAsTimeDemo;
 	m_nTimeDemoCurrentFrame = -1;
 	m_nTimeDemoStartFrame = -1;
+	m_bImportantTicksScanned = false;
 
 	if ( m_bTimeDemo )
 	{

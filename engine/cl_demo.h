@@ -116,6 +116,7 @@ public:
 	double			m_flTimeDemoStartTime;	// Sys_FloatTime() at second frame of timedemo
 	float			m_flTotalFPSVariability; // Frame rate variability
 	int				m_nTimeDemoCurrentFrame; // last frame we read a packet
+	bool			m_bImportantTicksScanned;
 	
 	// benchframe stuff
 	int				m_nSnapshotTick;
