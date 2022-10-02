@@ -57,6 +57,8 @@ private:
 	int m_iOriginalYPos;
 	bool m_bIsAtTheBottom;
 
+	CPanelAnimationVar( Color, m_clrRoundTimer, "RoundTimerColor", "White" );
+	CPanelAnimationVar( Color, m_clrRoundTimerLow, "RoundTimerLowColor", "White" );
 	CPanelAnimationVar( Color, m_clrC4Planted, "C4PlantedColor", "White" );
 	CPanelAnimationVar( Color, m_clrC4Defused, "C4DefusedColor", "White" );
 };
@@ -109,7 +111,7 @@ void CHudTeamCounter::ApplySettings( KeyValues *inResourceData )
 
 void CHudTeamCounter::Reset()
 {
-	g_pClientMode->GetViewportAnimationController()->StartAnimationSequence( "RoundTimerReset" );
+	m_pRoundTimerLabel->SetFgColor( m_clrRoundTimer );
 }
 
 bool CHudTeamCounter::ShouldDraw()
@@ -237,7 +239,7 @@ void CHudTeamCounter::OnThink()
 	else
 	{
 		if ( m_iRoundTime < (int) ceil( pRules->GetRoundRemainingTime() ) )
-			g_pClientMode->GetViewportAnimationController()->StartAnimationSequence( "RoundTimerReset" );
+			m_pRoundTimerLabel->SetFgColor( m_clrRoundTimer );
 
 		m_iRoundTime = (int) ceil( pRules->GetRoundRemainingTime() );
 
@@ -251,7 +253,7 @@ void CHudTeamCounter::OnThink()
 			m_iRoundTime = 0;
 
 		if ( m_iRoundTime <= 10 )
-			g_pClientMode->GetViewportAnimationController()->StartAnimationSequence( "RoundTimerLow" );
+			m_pRoundTimerLabel->SetFgColor( m_clrRoundTimerLow );
 
 		int iMinutes = m_iRoundTime / 60;
 		int iSeconds = m_iRoundTime % 60;
