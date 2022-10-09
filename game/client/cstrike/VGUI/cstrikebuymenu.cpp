@@ -1042,6 +1042,8 @@ void CCSBuyMenu::ShowPanel( bool bShow )
 
 	g_bBuyMenuOpen = bShow;
 
+	g_bBuyMenuOpen = bShow;
+
 	if ( bShow )
 	{
 		// hide the system buttons
