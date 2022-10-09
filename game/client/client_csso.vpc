@@ -43,6 +43,8 @@ $Project "Client (CStrike)"
 		$File	"$SRCDIR\game\client\hud_vote.cpp"
 		$File	"$SRCDIR\game\shared\predicted_viewmodel.cpp"
 		$File	"$SRCDIR\game\shared\predicted_viewmodel.h"
+		$File    "c_postprocesscontroller.cpp"
+		$File    "c_postprocesscontroller.h"
 		
 		$Folder	"CounterStrike DLL"
 		{

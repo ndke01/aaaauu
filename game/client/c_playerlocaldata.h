@@ -16,6 +16,14 @@
 #include "mathlib/vector.h"
 #include "playernet_vars.h"
 
+#ifdef CLIENT_DLL
+#define CPostProcessController C_PostProcessController
+#define CColorCorrection C_ColorCorrection
+#endif
+
+class CPostProcessController;
+class CColorCorrection;
+
 //-----------------------------------------------------------------------------
 // Purpose: Player specific data ( sent only to local player, too )
 //-----------------------------------------------------------------------------

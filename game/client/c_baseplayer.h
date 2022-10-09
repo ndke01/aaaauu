@@ -25,6 +25,8 @@
 #include "c_env_fog_controller.h"
 #include "igameevents.h"
 #include "GameEventListener.h"
+#include "c_postprocesscontroller.h"
+#include "c_colorcorrection.h"
 
 #if defined USES_ECON_ITEMS
 #include "econ_item.h"
@@ -323,6 +325,10 @@ public:
 
 	float					GetTimeBase( void ) const;
 	float					GetFinalPredictedTime() const;
+	float					PredictedServerTime() const;
+
+	float					m_fLastUpdateServerTime;
+	int						m_nLastUpdateTickBase;
 
 	bool					IsInVGuiInputMode() const;
 	bool					IsInViewModelVGuiInputMode() const;
@@ -398,6 +404,9 @@ public:
 	void					FogControllerChanged( bool bSnap );
 	void					UpdateFogController( void );
 	void					UpdateFogBlend( void );
+
+	C_PostProcessController* GetActivePostProcessController() const;
+	C_ColorCorrection*		GetActiveColorCorrection() const;
 
 	float					GetFOVTime( void ){ return m_flFOVTime; }
 
@@ -691,6 +700,10 @@ public:
 	void SetOldPlayerZ( float flOld ) { m_flOldPlayerZ = flOld;	}
 
 	virtual bool IsHoldingLookAtWeapon( void ) const { return false; }
+
+private:
+	CNetworkHandle( CPostProcessController, m_hPostProcessCtrl );	// active postprocessing controller
+	CNetworkHandle( CColorCorrection, m_hColorCorrectionCtrl );		// active FXVolume color correction
 };
 
 EXTERN_RECV_TABLE(DT_BasePlayer);

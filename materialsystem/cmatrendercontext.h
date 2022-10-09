@@ -585,6 +585,8 @@ public:
 
 	virtual void							TextureManagerUpdate();
 
+	DELEGATE_TO_OBJECT_1( ColorCorrectionHandle_t, FindLookup, const char *, g_pColorCorrectionSystem );
+
 	//---------------------------------------------------------
 protected:
 	

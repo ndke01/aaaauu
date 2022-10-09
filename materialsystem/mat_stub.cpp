@@ -1965,6 +1965,7 @@ public:
 
 	virtual void EnableColorCorrection( bool bEnable ) {}
 	virtual ColorCorrectionHandle_t AddLookup( const char *pName ) { return 0; }
+	virtual ColorCorrectionHandle_t FindLookup( const char *pName ) { return 0; }
 	virtual bool RemoveLookup( ColorCorrectionHandle_t handle ) { return true; }
 	virtual void LockLookup( ColorCorrectionHandle_t handle ) {}
 	virtual void LoadLookup( ColorCorrectionHandle_t handle, const char *pLookupName ) {}
