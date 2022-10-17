@@ -258,7 +258,7 @@ public:
 	void SetVertexShaderTextureTransform( int vertexReg, int transformVar )
 	{
 		Vector4D transformation[2];
-		IMaterialVar* pTransformationVar = Param( transformVar );
+		IMaterialVar* pTransformationVar = ( transformVar >= 0 ) ? this->Param( transformVar ) : NULL;
 		if (pTransformationVar && (pTransformationVar->GetType() == MATERIAL_VAR_TYPE_MATRIX))
 		{
 			const VMatrix &mat = pTransformationVar->GetMatrixValue();
@@ -374,10 +374,11 @@ public:
 		}
 	}
 
-	FORCEINLINE void StoreEyePosInPixelShaderConstant( int nConst )
+	FORCEINLINE void StoreEyePosInPixelShaderConstant( int nConst, float wValue = 1.0f )
 	{
 		m_Storage.PutInt( CBCMD_STORE_EYE_POS_IN_PSCONST );
 		m_Storage.PutInt( nConst );
+		m_Storage.PutFloat( wValue );
 	}
 
 	FORCEINLINE void CommitPixelShaderLighting( int nConst )

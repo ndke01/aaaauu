@@ -1160,8 +1160,10 @@ void CollisionBSPData_LoadDispInfo( CCollisionBSPData *pBSPData )
 	// Load one dispinfo from disk at a time and set it up.
 	int iCurVert = 0;
 	int iCurTri = 0;
+	int iCurMultiBlend = 0;
 	CDispVert tempVerts[MAX_DISPVERTS];
 	CDispTri  tempTris[MAX_DISPTRIS];
+	CDispMultiBlend tempMultiBlend[MAX_DISPVERTS];
 
 	int nSize = 0;
 	int nCacheSize = 0;
@@ -1170,6 +1172,7 @@ void CollisionBSPData_LoadDispInfo( CCollisionBSPData *pBSPData )
 	CMapLoadHelper lhDispInfo( LUMP_DISPINFO );
 	CMapLoadHelper lhDispVerts( LUMP_DISP_VERTS );
 	CMapLoadHelper lhDispTris( LUMP_DISP_TRIS );
+	CMapLoadHelper lhDispMultiBLend( LUMP_DISP_MULTIBLEND );
 
 	for ( i = 0; i < coreDispCount; ++i )
 	{
@@ -1192,12 +1195,20 @@ void CollisionBSPData_LoadDispInfo( CCollisionBSPData *pBSPData )
 		lhDispTris.LoadLumpData( iCurTri * sizeof( CDispTri ), nTris*sizeof( CDispTri), tempTris );
 		iCurTri += nTris;
 
+		int nFlags = 0;
+		if ( ( dispInfo.minTess & DISP_INFO_FLAG_HAS_MULTIBLEND ) != 0 )
+		{
+			lhDispMultiBLend.LoadLumpData( iCurMultiBlend * sizeof( CDispMultiBlend ), nVerts * sizeof( CDispMultiBlend ), tempMultiBlend );
+			iCurMultiBlend += nVerts;
+			nFlags = DISP_INFO_FLAG_HAS_MULTIBLEND;
+		}
+
 		CCoreDispInfo coreDisp;
 		CCoreDispSurface *pDispSurf = coreDisp.GetSurface();
 		pDispSurf->SetPointStart( dispInfo.startPosition );
 		pDispSurf->SetContents( dispInfo.contents );
-	
-		coreDisp.InitDispInfo( dispInfo.power, dispInfo.minTess, dispInfo.smoothingAngle, tempVerts, tempTris );
+
+		coreDisp.InitDispInfo( dispInfo.power, dispInfo.minTess, dispInfo.smoothingAngle, tempVerts, tempTris, nFlags, tempMultiBlend );
 
 		// Hook the disp surface to the face
 		pFaces = &pFaceList[ nFaceIndex ];
@@ -1266,8 +1277,11 @@ void CollisionBSPData_LoadDispInfo( CCollisionBSPData *pBSPData )
 				if ( bVarFound )
 				{
 					const char *pProps = pVar->GetStringValue();
-					pDispTree->SetSurfaceProps( 0, physprop->GetSurfaceIndex( pProps ) );
-					pDispTree->SetSurfaceProps( 1, physprop->GetSurfaceIndex( pProps ) );
+					int nPropIndex = physprop->GetSurfaceIndex( pProps );
+					pDispTree->SetSurfaceProps( 0, nPropIndex );
+					pDispTree->SetSurfaceProps( 1, nPropIndex );
+					pDispTree->SetSurfaceProps( 2, nPropIndex );
+					pDispTree->SetSurfaceProps( 3, nPropIndex );
 				}
 
 				pVar = pMaterial->FindVar( "$surfaceprop2", &bVarFound, false );
@@ -1276,7 +1290,23 @@ void CollisionBSPData_LoadDispInfo( CCollisionBSPData *pBSPData )
 					const char *pProps = pVar->GetStringValue();
 					pDispTree->SetSurfaceProps( 1, physprop->GetSurfaceIndex( pProps ) );
 				}
+
+				pVar = pMaterial->FindVar( "$surfaceprop3", &bVarFound, false );
+				if ( bVarFound )
+				{
+					const char *pProps = pVar->GetStringValue();
+					pDispTree->SetSurfaceProps( 2, physprop->GetSurfaceIndex( pProps ) );
+				}
+
+				pVar = pMaterial->FindVar( "$surfaceprop4", &bVarFound, false );
+				if ( bVarFound )
+				{
+					const char *pProps = pVar->GetStringValue();
+					pDispTree->SetSurfaceProps( 3, physprop->GetSurfaceIndex( pProps ) );
+				}
 			}
+
+			pDispTree->SetTexinfoFlags( pBSPData->map_surfaces[pTex->texdata].flags );
 		}
 	}
 

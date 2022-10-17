@@ -309,6 +309,22 @@ void FillStaticBuffer(
 			builder.TexCoord2f( DISP_LMCOORDS_STAGE, lightCoord.x, lightCoord.y );
 		}
 		
+		if ( ( pCoreDisp->GetFlags() & DISP_INFO_FLAG_HAS_MULTIBLEND ) != 0 )
+		{
+			Vector4D	vMultiBlend, vAlphaBlend;
+			Vector		vMultiBlendColor[ MAX_MULTIBLEND_CHANNELS ];
+				
+			pCoreDisp->GetMultiBlend( i, vMultiBlend, vAlphaBlend, vMultiBlendColor[ 0 ], vMultiBlendColor[ 1 ], vMultiBlendColor[ 2 ], vMultiBlendColor[ 3 ] );
+			builder.TexCoord4fv( DISP_MULTIBLEND_STAGE, vAlphaBlend.Base() );
+
+			for( int i = 0; i < MAX_MULTIBLEND_CHANNELS; i++ )
+			{
+				builder.TexCoord4f( DISP_MULTIBLEND_STAGE + i + 1, vMultiBlendColor[ i ].x, vMultiBlendColor[ i ].y, vMultiBlendColor[ i ].z, vMultiBlend.Base()[ i ] );
+			}
+
+			builder.Specular4fv( vMultiBlend.Base() ); 
+		}
+		
 		float flAlpha = ( ( CCoreDispInfo * )pCoreDisp )->GetAlpha( i );
 		flAlpha *= ( 1.0f / 255.0f );
 		flAlpha = clamp( flAlpha, 0.0f, 1.0f );
@@ -443,14 +459,14 @@ void DispInfo_CreateEmptyStaticBuffers( model_t *pWorld, const ddispinfo_t *pMap
 // of legacy code. It should all just be stored in the map file, but it's not a high priority right now.
 //-----------------------------------------------------------------------------
 bool DispInfo_CreateFromMapDisp( model_t *pWorld, int iDisp, const ddispinfo_t *pMapDisp, CCoreDispInfo *pCoreDisp, const CDispVert *pVerts,
-								 const CDispTri *pTris,const MaterialSystem_SortInfo_t *pSortInfos, bool bRestoring )
+								 const CDispTri *pTris, const CDispMultiBlend *pMultiBlend, const MaterialSystem_SortInfo_t *pSortInfos, bool bRestoring )
 {
 	// Get the matching CDispInfo to fill in.
 	CDispInfo *pDisp = GetModelDisp( pWorld, iDisp );
 
 	// Initialize the core disp info with data from the map displacement.
 	pCoreDisp->GetSurface()->SetPointStart( pMapDisp->startPosition );
-	pCoreDisp->InitDispInfo( pMapDisp->power, pMapDisp->minTess, pMapDisp->smoothingAngle, pVerts, pTris );
+	pCoreDisp->InitDispInfo( pMapDisp->power, pMapDisp->minTess, pMapDisp->smoothingAngle, pVerts, pTris, pMapDisp->minTess, pMultiBlend );
 	pCoreDisp->SetNeighborData( pMapDisp->m_EdgeNeighbors, pMapDisp->m_CornerNeighbors );
 
 	// Copy the allowed verts list.
@@ -653,8 +669,16 @@ bool DispInfo_LoadDisplacements( model_t *pWorld, bool bRestoring )
 	CDispTri *tempTris = m_DispTrisBuf.Base();
 #endif
 
+#ifndef _GAMECONSOLE
+	CDispMultiBlend tempMultiBlend[MAX_DISPVERTS];
+#else
+	CUtlMemory< CDispMultiBlend > m_DispMultiBlendBuf( 0, MAX_DISPVERTS );
+	CDispMultiBlend *tempMultiBlend = m_DispMultiBlendBuf.Base();
+#endif
+
 	int iCurVert = 0;
 	int iCurTri = 0;
+	int iCurMultiBlend = 0;
 
 	// Core displacement list.
 	CUtlVector<CCoreDispInfo*> aCoreDisps;
@@ -667,6 +691,7 @@ bool DispInfo_LoadDisplacements( model_t *pWorld, bool bRestoring )
 	
 	CMapLoadHelper lhDispVerts( LUMP_DISP_VERTS );
 	CMapLoadHelper lhDispTris( LUMP_DISP_TRIS );
+	CMapLoadHelper lhDispMultiBLend( LUMP_DISP_MULTIBLEND );
 
 	for ( iDisp = 0; iDisp < nDisplacements; ++iDisp )
 	{
@@ -679,6 +704,13 @@ bool DispInfo_LoadDisplacements( model_t *pWorld, bool bRestoring )
 		int nVerts = NUM_DISP_POWER_VERTS( pMapDisp->power );
 		ErrorIfNot( nVerts <= MAX_DISPVERTS, ( "DispInfo_LoadDisplacements: invalid vertex count (%d)", nVerts ) );
 		lhDispVerts.LoadLumpData( iCurVert * sizeof(CDispVert), nVerts*sizeof(CDispVert), tempVerts );
+
+		if ( ( pMapDisp->minTess & DISP_INFO_FLAG_HAS_MULTIBLEND ) != 0 )
+		{
+			lhDispMultiBLend.LoadLumpData( iCurMultiBlend * sizeof( CDispMultiBlend ), nVerts * sizeof( CDispMultiBlend ), tempMultiBlend );
+			iCurMultiBlend += nVerts;
+		}
+
 		iCurVert += nVerts;
 
 		// Load the triangle indices from the file.
@@ -688,7 +720,7 @@ bool DispInfo_LoadDisplacements( model_t *pWorld, bool bRestoring )
 		iCurTri += nTris;
 	
 		// Now create the CoreDispInfo and the base CDispInfo.
-		if ( !DispInfo_CreateFromMapDisp( pWorld, iDisp, pMapDisp, aCoreDisps[iDisp], tempVerts, tempTris, pSortInfos, bRestoring ) )
+		if ( !DispInfo_CreateFromMapDisp( pWorld, iDisp, pMapDisp, aCoreDisps[iDisp], tempVerts, tempTris, tempMultiBlend, pSortInfos, bRestoring ) )
 			return false;
 	}	
 

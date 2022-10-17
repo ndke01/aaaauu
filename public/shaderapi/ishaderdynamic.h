@@ -74,6 +74,7 @@ enum StandardTextureId_t
 
 	// Normalmaps
 	TEXTURE_NORMALMAP_FLAT,
+	TEXTURE_SSBUMP_FLAT,
 
 	// Normalization
 	TEXTURE_NORMALIZATION_CUBEMAP,
@@ -214,6 +215,7 @@ public:
 
 	// Get the current camera position in world space.
 	virtual void GetWorldSpaceCameraPosition( float* pPos ) const = 0;
+	virtual void GetWorldSpaceCameraDirection( float* pDir ) const = 0;
 
 	virtual int GetCurrentNumBones( void ) const = 0;
 	virtual int GetCurrentLightCombo( void ) const = 0;
@@ -354,6 +356,7 @@ public:
 	virtual void SetDepthFeatheringPixelShaderConstant( int iConstant, float fDepthBlendScale ) = 0;
 
 	virtual void SetScreenSizeForVPOS( int pshReg = 32 ) = 0;
+	virtual float GetFarZ() = 0;
 
 	// allows overriding texture filtering mode on an already bound texture.
 	virtual void SetTextureFilterMode( Sampler_t sampler, TextureFilterMode_t nMode ) = 0;

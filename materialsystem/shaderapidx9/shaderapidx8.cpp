@@ -659,6 +659,7 @@ public:
 
 	virtual void MarkUnusedVertexFields( unsigned int nFlags, int nTexCoordCount, bool *pUnusedTexCoords );
 	virtual void SetScreenSizeForVPOS( int pshReg = 32 );
+	virtual float GetFarZ();
 
 public:
 	// Methods of CShaderAPIBase
@@ -975,6 +976,7 @@ public:
 
 	// Get the current camera position in world space.
 	void GetWorldSpaceCameraPosition( float* pPos ) const;
+	void GetWorldSpaceCameraDirection( float* pDir ) const;
 
 	// Fog methods
 	void FogMode( MaterialFogMode_t fogMode );
@@ -1379,9 +1381,9 @@ private:
 	void SetVertexShaderCameraPos()
 	{
 		float vertexShaderCameraPos[4];
-		vertexShaderCameraPos[0] = m_WorldSpaceCameraPositon[0];
-		vertexShaderCameraPos[1] = m_WorldSpaceCameraPositon[1];
-		vertexShaderCameraPos[2] = m_WorldSpaceCameraPositon[2];
+		vertexShaderCameraPos[0] = m_WorldSpaceCameraPosition[0];
+		vertexShaderCameraPos[1] = m_WorldSpaceCameraPosition[1];
+		vertexShaderCameraPos[2] = m_WorldSpaceCameraPosition[2];
 		vertexShaderCameraPos[3] = m_DynamicState.m_FogZ;  //waterheight in water fog mode
 
 		// eyepos.x eyepos.y eyepos.z cWaterZ
@@ -1651,7 +1653,8 @@ private:
 	int m_CurrStack;
 
 	// The current camera position in world space.
-	Vector4D m_WorldSpaceCameraPositon;
+	Vector m_WorldSpaceCameraPosition;
+	Vector m_WorldSpaceCameraDirection;
 
 	// The current projection matrix with polyoffset baked into it.
 	D3DXMATRIX		m_CachedPolyOffsetProjectionMatrix;
@@ -2821,6 +2824,14 @@ inline void CShaderAPIDx8::SetScreenSizeForVPOS( int pshReg /* = 32 */)
 	SetPixelShaderConstantInternal( pshReg, vScreenSize, 1, true );
 }
 
+inline float CShaderAPIDx8::GetFarZ()
+{
+	VMatrix m;
+	GetMatrix( MATERIAL_PROJECTION, m.m[0] );	// See above for the algebra here
+	float N =     m[3][2] / m[2][2];
+	return (m[3][2]*N) / (N + m[3][2]);
+}
+
 //-----------------------------------------------------------------------------
 // Commits viewports
 //-----------------------------------------------------------------------------
@@ -3530,7 +3541,8 @@ void CShaderAPIDx8::ResetRenderState( bool bFullReset )
 
 	// Fog
 	m_VertexShaderFogParams[0] = m_VertexShaderFogParams[1] = 0.0f;
-	m_WorldSpaceCameraPositon.Init( 0, 0, 0.01f, 0 ); // Don't let z be zero, as some pixel shaders will divide by this
+	m_WorldSpaceCameraPosition.Init( 0, 0, 0 );
+	m_WorldSpaceCameraDirection.Init( 0, 0, -1 );
 	m_DynamicState.m_FogColor = 0xFFFFFFFF;
 	m_DynamicState.m_PixelFogColor[0] = m_DynamicState.m_PixelFogColor[1] = 
 		m_DynamicState.m_PixelFogColor[2] = m_DynamicState.m_PixelFogColor[3] = 0.0f;
@@ -6592,8 +6604,11 @@ void CShaderAPIDx8::ExecuteCommandBuffer( uint8 *pCmdBuf )
 			case CBCMD_STORE_EYE_POS_IN_PSCONST:
 			{
 				int nReg = GetData<int>( pCmdBuf + sizeof( int ) );
-				pCmdBuf += 2 * sizeof( int );
-				SetPixelShaderConstantInternal( nReg, m_WorldSpaceCameraPositon.Base(), 1, false  );
+				float flWValue = GetData<float>( pCmdBuf + 2 * sizeof( int ) );
+				pCmdBuf += 2 * sizeof( int ) + sizeof( float );
+
+				Vector4D vecValue( m_WorldSpaceCameraPosition.x, m_WorldSpaceCameraPosition.y, m_WorldSpaceCameraPosition.z, flWValue );
+				SetPixelShaderConstantInternal( nReg, vecValue.Base(), 1, false );
 				break;
 			}
 
@@ -10116,31 +10131,38 @@ void CShaderAPIDx8::MatrixMode( MaterialMatrixMode_t matrixMode )
 //-----------------------------------------------------------------------------
 void CShaderAPIDx8::GetWorldSpaceCameraPosition( float* pPos ) const
 {
-	memcpy( pPos, m_WorldSpaceCameraPositon.Base(), sizeof( float[3] ) );
+	memcpy( pPos, m_WorldSpaceCameraPosition.Base(), sizeof( float[3] ) );
+}
+
+// The current camera direction in world space.
+void CShaderAPIDx8::GetWorldSpaceCameraDirection( float* pPos ) const
+{
+	memcpy( pPos, m_WorldSpaceCameraDirection.Base(), sizeof( float[3] ) );
 }
 
 void CShaderAPIDx8::CacheWorldSpaceCameraPosition()
 {
 	D3DXMATRIX& view = GetTransform(MATERIAL_VIEW);
-	m_WorldSpaceCameraPositon[0] = 
+	m_WorldSpaceCameraPosition[0] = 
 		-( view( 3, 0 ) * view( 0, 0 ) + 
 		   view( 3, 1 ) * view( 0, 1 ) + 
 		   view( 3, 2 ) * view( 0, 2 ) );
-	m_WorldSpaceCameraPositon[1] = 
+	m_WorldSpaceCameraPosition[1] = 
 		-( view( 3, 0 ) * view( 1, 0 ) + 
 		   view( 3, 1 ) * view( 1, 1 ) + 
 		   view( 3, 2 ) * view( 1, 2 ) );
-	m_WorldSpaceCameraPositon[2] = 
+	m_WorldSpaceCameraPosition[2] = 
 		-( view( 3, 0 ) * view( 2, 0 ) + 
 		   view( 3, 1 ) * view( 2, 1 ) + 
 		   view( 3, 2 ) * view( 2, 2 ) );
-	m_WorldSpaceCameraPositon[3] = 1.0f;
 
 	// Protect against zero, as some pixel shaders will divide by this in CalcWaterFogAlpha() in common_ps_fxc.h
-	if ( fabs( m_WorldSpaceCameraPositon[2] ) <= 0.00001f )
+	if ( fabs( m_WorldSpaceCameraPosition[2] ) <= 0.00001f )
 	{
-		m_WorldSpaceCameraPositon[2] = 0.01f;
+		m_WorldSpaceCameraPosition[2] = 0.01f;
 	}
+
+	m_WorldSpaceCameraDirection.Init( -view(0,2), -view(1,2), -view(2, 2) );
 }
 
 

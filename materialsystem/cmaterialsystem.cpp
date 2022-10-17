@@ -534,6 +534,7 @@ CMaterialSystem::CMaterialSystem()
 	m_FullbrightBumpedLightmapTextureHandle = INVALID_SHADERAPI_TEXTURE_HANDLE;
 	m_BlackTextureHandle = INVALID_SHADERAPI_TEXTURE_HANDLE;
 	m_FlatNormalTextureHandle = INVALID_SHADERAPI_TEXTURE_HANDLE;
+	m_FlatSSBumpTextureHandle = INVALID_SHADERAPI_TEXTURE_HANDLE;
 	m_GreyTextureHandle = INVALID_SHADERAPI_TEXTURE_HANDLE;
 	m_GreyAlphaZeroTextureHandle = INVALID_SHADERAPI_TEXTURE_HANDLE;
 	m_WhiteTextureHandle = INVALID_SHADERAPI_TEXTURE_HANDLE;
@@ -3340,6 +3341,17 @@ void CMaterialSystem::AllocateStandardTextures()
 	g_pShaderAPI->TexImage2D( 0, 0, IMAGE_FORMAT_BGRX8888, 0, 1, 1, IMAGE_FORMAT_BGRX8888, false, texel );
 	g_pShaderAPI->SetStandardTextureHandle( TEXTURE_NORMALMAP_FLAT, m_FlatNormalTextureHandle );
 
+	// allocate a single texel flat normal ssbump texture
+	m_FlatSSBumpTextureHandle = g_pShaderAPI->CreateTexture( 1, 1, 1, IMAGE_FORMAT_BGRX8888, 1, 1, tcFlags, "[FLAT_SSBUMP_TEXTURE]", TEXTURE_GROUP_OTHER );
+	g_pShaderAPI->ModifyTexture( m_FlatSSBumpTextureHandle );
+	g_pShaderAPI->TexMinFilter( SHADER_TEXFILTERMODE_LINEAR );
+	g_pShaderAPI->TexMagFilter( SHADER_TEXFILTERMODE_LINEAR );
+	texel[0] = 85; // 1/3*255
+	texel[1] = 85; // 1/3*255
+	texel[2] = 85; // 1/3*255
+	g_pShaderAPI->TexImage2D( 0, 0, IMAGE_FORMAT_BGRX8888, 0, 1, 1, IMAGE_FORMAT_BGRX8888, false, texel );
+	g_pShaderAPI->SetStandardTextureHandle( TEXTURE_SSBUMP_FLAT, m_FlatSSBumpTextureHandle );
+
 	// allocate a single texel fullbright 1 lightmap for use with bump textures
 	m_FullbrightBumpedLightmapTextureHandle = g_pShaderAPI->CreateTexture( 1, 1, 1, IMAGE_FORMAT_BGRX8888, 1, 1, tcFlags, "[FULLBRIGHT_BUMPED_LIGHTMAP_TEXID]", TEXTURE_GROUP_LIGHTMAP );
 	g_pShaderAPI->ModifyTexture( m_FullbrightBumpedLightmapTextureHandle );
@@ -3449,6 +3461,7 @@ void CMaterialSystem::ReleaseStandardTextures()
 		}
 		g_pShaderAPI->DeleteTexture( m_FullbrightLightmapTextureHandle );
 		g_pShaderAPI->DeleteTexture( m_FlatNormalTextureHandle );
+		g_pShaderAPI->DeleteTexture( m_FlatSSBumpTextureHandle );
 		g_pShaderAPI->DeleteTexture( m_FullbrightBumpedLightmapTextureHandle );
 
 		g_pShaderAPI->DeleteTexture( m_LinearToGammaTableTextureHandle );

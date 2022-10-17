@@ -597,6 +597,7 @@ protected:
 	ShaderAPITextureHandle_t GetFullbrightBumpedLightmapTextureHandle() const;
 	ShaderAPITextureHandle_t GetBlackTextureHandle() const;
 	ShaderAPITextureHandle_t GetFlatNormalTextureHandle() const;
+	ShaderAPITextureHandle_t GetFlatSSBumpTextureHandle() const;
 	ShaderAPITextureHandle_t GetGreyTextureHandle() const;
 	ShaderAPITextureHandle_t GetGreyAlphaZeroTextureHandle() const;
 	ShaderAPITextureHandle_t GetWhiteTextureHandle() const;

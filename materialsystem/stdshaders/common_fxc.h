@@ -29,6 +29,10 @@
 #	define HALF3x4 float3x4
 #	define HALF4x3 float4x3
 #	define HALF_CONSTANT( _constant )	_constant
+#   define h4tex2D tex2D
+#   define h3tex2D tex2D
+#   define h3texCUBE texCUBE
+#   define h4texCUBE texCUBE
 #endif
 
 // This is where all common code for both vertex and pixel shaders.
@@ -337,6 +341,24 @@ float CalcRangeFogFactorFixedFunction( float3 worldPos, float3 eyePos, float flF
 {
 	float dist = distance( eyePos.xyz, worldPos.xyz );
 	return max( flFogMaxDensity, ( -dist * flFogOORange ) + flFogEndOverRange );
+}
+
+// returns 0.0f for no fog, 1.0f for fully fogged which is opposite of what fixed function fog expects so that we don't have to do a "1-x" in the pixel shader.
+float CalcRangeFogFactorNonFixedFunction( float3 worldPos, float3 eyePos, float flFogMaxDensity, float flFogEndOverRange, float flFogOORange )
+{
+	float dist = distance( eyePos.xyz, worldPos.xyz );
+	return min( flFogMaxDensity, saturate( flFogEndOverRange + ( dist * flFogOORange ) ) );
+}
+
+float4 TransformFlashlightWorldToTexture( float3 vWorldPos, float4x4 vFlashlightWorldToTexture )
+{
+#ifdef _PS3
+	float4 vSpotTexCoord = mul( vFlashlightWorldToTexture, float4( vWorldPos, 1.0f ) );
+#else // _PS3
+	float4 vSpotTexCoord = mul( float4( vWorldPos, 1.0f ), vFlashlightWorldToTexture );
+#endif // !_PS3
+
+	return vSpotTexCoord;
 }
 
 #endif //#ifndef COMMON_FXC_H_

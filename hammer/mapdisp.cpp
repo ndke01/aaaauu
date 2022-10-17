@@ -62,7 +62,7 @@ CMapDisp::CMapDisp()
 	m_bSubdiv = false;
 	m_bReSubdiv = false;
 
-	m_CoreDispInfo.InitDispInfo( 4, 0, 0, NULL, NULL, NULL ); 
+	m_CoreDispInfo.InitDispInfo( 4, 0, 0, NULL, NULL, NULL, 0, NULL );
 	Paint_Init( DISPPAINT_CHANNEL_POSITION );
 
 	m_CoreDispInfo.AllowedVerts_Clear();
@@ -239,8 +239,11 @@ CMapDisp *CMapDisp::CopyFrom( CMapDisp *pMapDisp, bool bUpdateDependencies )
 	int pointCount = pFromSurf->GetPointCount();
 	pToSurf->SetPointCount( pointCount );
 
-	Vector2D v2;
-	Vector v3;
+	Vector2D	v2;
+	Vector		v3;
+	Vector4D	vBlend, vAlphaBlend;
+	Vector		vColor1, vColor2, vColor3, vColor4;
+
 	for( int i = 0; i < pointCount; i++ )
 	{
 		pFromSurf->GetPoint( i, v3 );
@@ -290,6 +293,9 @@ CMapDisp *CMapDisp::CopyFrom( CMapDisp *pMapDisp, bool bUpdateDependencies )
 		SetFlatVert( i, v3 );
 
 		SetAlpha( i, pMapDisp->GetAlpha( i ) );
+
+		pMapDisp->GetMultiBlend( i, vBlend, vAlphaBlend, vColor1, vColor2, vColor3, vColor4 );
+		SetMultiBlend( i, vBlend, vAlphaBlend, vColor1, vColor2, vColor3, vColor4 );
 	}
 
 	int renderCount = pMapDisp->m_CoreDispInfo.GetRenderIndexCount();
@@ -2138,6 +2144,22 @@ void CMapDisp::RenderSurface( CRender3D *pRender, bool bIsSelected, SelectionSta
 		meshBuilder.TangentT3fv( pVert[i].m_TangentT.Base() );
 		meshBuilder.TexCoord2fv( 0, pVert[i].m_TexCoord.Base() );
 		meshBuilder.TexCoord2fv( 1, pVert[i].m_LuxelCoords[0].Base() );
+
+		// multiblend uses these
+		meshBuilder.TexCoord4fv( 3, pVert[ i ].m_AlphaBlend.Base() );
+		Vector4D	temp;
+		temp.Init( pVert[ i ].m_vBlendColors[ 0 ], pVert[ i ].m_MultiBlend.x );
+		meshBuilder.TexCoord4fv( 4, temp.Base() );
+		temp.Init( pVert[ i ].m_vBlendColors[ 1 ], pVert[ i ].m_MultiBlend.y );
+		meshBuilder.TexCoord4fv( 5, temp.Base() );
+		temp.Init( pVert[ i ].m_vBlendColors[ 2 ], pVert[ i ].m_MultiBlend.z );
+		meshBuilder.TexCoord4fv( 6, temp.Base() );
+		temp.Init( pVert[ i ].m_vBlendColors[ 3 ], pVert[ i ].m_MultiBlend.w );
+		meshBuilder.TexCoord4fv( 7, temp.Base() );
+
+		// lightmapped_4wayblend uses this
+		meshBuilder.Specular4fv( pVert[ i ].m_MultiBlend.Base() );
+
 		meshBuilder.AdvanceVertex();
 	}
 	
@@ -3055,6 +3077,217 @@ ChunkFileResult_t CMapDisp::LoadDispAlphasKeyCallback(const char *szKey, const c
 	return(ChunkFile_Ok);
 }
 
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispMultiBlendCallback(CChunkFile *pFile, CMapDisp *pDisp)
+{
+	return(pFile->ReadChunk((KeyHandler_t)LoadDispMultiBlendKeyCallback, pDisp));
+}
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispMultiBlendKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp)
+{
+	if (!strnicmp(szKey, "row", 3))
+	{
+		char szBuf[MAX_KEYVALUE_LEN];
+		strcpy(szBuf, szValue);
+
+		int nCols = (1 << pDisp->GetPower()) + 1;
+		int nRow = atoi(&szKey[3]);
+
+		char *pszNext = strtok(szBuf, " ");
+
+		int nIndex = nRow * nCols;
+
+		while (pszNext != NULL) 
+		{
+			Vector4D	vMultiBlend;
+
+			vMultiBlend.x = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlend.y = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlend.z = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlend.w = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+
+			pDisp->m_CoreDispInfo.SetMultiBlend( nIndex, vMultiBlend );
+
+			nIndex++;
+		}
+	}
+
+	return(ChunkFile_Ok);
+}
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispAlphaBlendCallback(CChunkFile *pFile, CMapDisp *pDisp)
+{
+	return(pFile->ReadChunk((KeyHandler_t)LoadDispAlphaBlendKeyCallback, pDisp));
+}
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispAlphaBlendKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp)
+{
+	if (!strnicmp(szKey, "row", 3))
+	{
+		char szBuf[MAX_KEYVALUE_LEN];
+		strcpy(szBuf, szValue);
+
+		int nCols = (1 << pDisp->GetPower()) + 1;
+		int nRow = atoi(&szKey[3]);
+
+		char *pszNext = strtok(szBuf, " ");
+
+		int nIndex = nRow * nCols;
+
+		while (pszNext != NULL) 
+		{
+			Vector4D	vMultiBlend;
+
+			vMultiBlend.x = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlend.y = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlend.z = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlend.w = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+
+			pDisp->m_CoreDispInfo.SetAlphaBlend( nIndex, vMultiBlend );
+
+			nIndex++;
+		}
+	}
+
+	return(ChunkFile_Ok);
+}
+
+
+static int nMultiBlendColorIndex = 0;
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispMultiBlendColorCallback0(CChunkFile *pFile, CMapDisp *pDisp)
+{
+	nMultiBlendColorIndex = 0;
+
+	return(pFile->ReadChunk((KeyHandler_t)LoadDispMultiBlendColorKeyCallback, pDisp));
+}
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispMultiBlendColorCallback1(CChunkFile *pFile, CMapDisp *pDisp)
+{
+	nMultiBlendColorIndex = 1;
+
+	return(pFile->ReadChunk((KeyHandler_t)LoadDispMultiBlendColorKeyCallback, pDisp));
+}
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispMultiBlendColorCallback2(CChunkFile *pFile, CMapDisp *pDisp)
+{
+	nMultiBlendColorIndex = 2;
+
+	return(pFile->ReadChunk((KeyHandler_t)LoadDispMultiBlendColorKeyCallback, pDisp));
+}
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispMultiBlendColorCallback3(CChunkFile *pFile, CMapDisp *pDisp)
+{
+	nMultiBlendColorIndex = 3;
+
+	return(pFile->ReadChunk((KeyHandler_t)LoadDispMultiBlendColorKeyCallback, pDisp));
+}
+
+
+//-----------------------------------------------------------------------------
+// Purpose: 
+// Input  : *pFile - 
+//			*pDisp - 
+// Output : ChunkFileResult_t
+//-----------------------------------------------------------------------------
+ChunkFileResult_t CMapDisp::LoadDispMultiBlendColorKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp)
+{
+	if (!strnicmp(szKey, "row", 3))
+	{
+		char szBuf[MAX_KEYVALUE_LEN];
+		strcpy(szBuf, szValue);
+
+		int nCols = (1 << pDisp->GetPower()) + 1;
+		int nRow = atoi(&szKey[3]);
+
+		char *pszNext = strtok(szBuf, " ");
+
+		int nIndex = nRow * nCols;
+
+		while (pszNext != NULL) 
+		{
+			Vector	vMultiBlendColor;
+
+			vMultiBlendColor.x = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlendColor.y = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+			vMultiBlendColor.z = ( float )atof( pszNext );
+			pszNext = strtok(NULL, " ");
+
+			pDisp->m_CoreDispInfo.SetMultiBlendColor( nIndex, nMultiBlendColorIndex, vMultiBlendColor );
+
+			nIndex++;
+		}
+	}
+
+	return(ChunkFile_Ok);
+}
+
+
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
 ChunkFileResult_t CMapDisp::LoadDispTriangleTagsCallback(CChunkFile *pFile, CMapDisp *pDisp)
@@ -3198,6 +3431,14 @@ ChunkFileResult_t CMapDisp::LoadVMF(CChunkFile *pFile)
 	Handlers.AddHandler("alphas", (ChunkHandler_t)LoadDispAlphasCallback, this);
 	Handlers.AddHandler("triangle_tags", (ChunkHandler_t)LoadDispTriangleTagsCallback, this );
 	Handlers.AddHandler("allowed_verts", (ChunkHandler_t)LoadDispAllowedVertsCallback, this );
+	Handlers.AddHandler("multiblend", (ChunkHandler_t)LoadDispMultiBlendCallback, this );
+	Handlers.AddHandler("alphablend", (ChunkHandler_t)LoadDispAlphaBlendCallback, this );
+
+	Assert( MAX_MULTIBLEND_CHANNELS == 4 );
+	Handlers.AddHandler("multiblend_color_0", (ChunkHandler_t)LoadDispMultiBlendColorCallback0, this );
+	Handlers.AddHandler("multiblend_color_1", (ChunkHandler_t)LoadDispMultiBlendColorCallback1, this );
+	Handlers.AddHandler("multiblend_color_2", (ChunkHandler_t)LoadDispMultiBlendColorCallback2, this );
+	Handlers.AddHandler("multiblend_color_3", (ChunkHandler_t)LoadDispMultiBlendColorCallback3, this );
 
 	pFile->PushHandlers(&Handlers);
 	ChunkFileResult_t eResult = pFile->ReadChunk((KeyHandler_t)LoadDispKeyCallback, this);
@@ -3614,6 +3855,162 @@ ChunkFileResult_t CMapDisp::SaveVMF(CChunkFile *pFile, CSaveInfo *pSaveInfo)
 		if (eResult == ChunkFile_Ok)
 		{
 			eResult = pFile->EndChunk();
+		}
+	}
+
+	//
+	// Save multi blends
+	//
+	if ( eResult == ChunkFile_Ok )
+	{
+		int		nRows = (1 << power) + 1;
+		int		nCols = nRows;
+		bool	bHasMultiBlend = false;
+
+		for (int nRow = 0; nRow < nRows; nRow++)
+		{
+			for (int nCol = 0; nCol < nCols; nCol++)
+			{
+				int			nIndex = nRow * nCols + nCol;
+				Vector4D	vMultiBlend;
+
+				m_CoreDispInfo.GetMultiBlend( nIndex, vMultiBlend );
+
+				if ( vMultiBlend != Vector4D( 0.0f, 0.0f, 0.0f, 0.0f ) )
+				{
+					bHasMultiBlend = true;
+					break;
+				}
+			}
+		}
+
+		if ( bHasMultiBlend == true )
+		{
+			eResult = pFile->BeginChunk( "multiblend" );
+			if( eResult == ChunkFile_Ok )
+			{
+				char szBuf[ MAX_KEYVALUE_LEN ];
+				char szTemp[ 256 ];
+
+				for (int nRow = 0; nRow < nRows; nRow++)
+				{
+					bool bFirst = true;
+					szBuf[ 0 ] = '\0';
+
+					for (int nCol = 0; nCol < nCols; nCol++)
+					{
+						int nIndex = nRow * nCols + nCol;
+
+						if ( bFirst == false )
+						{
+							strcat( szBuf, " " );
+						}
+
+						bFirst = false;
+						Vector4D	vMultiBlend;
+
+						m_CoreDispInfo.GetMultiBlend( nIndex, vMultiBlend );
+						Assert( MAX_MULTIBLEND_CHANNELS == 4 );
+						sprintf( szTemp, "%g %g %g %g", vMultiBlend.x, vMultiBlend.y, vMultiBlend.z, vMultiBlend.w );
+						strcat( szBuf, szTemp );
+					}
+
+					char szKey[ 10 ];
+					sprintf( szKey, "row%d", nRow );
+					eResult = pFile->WriteKeyValue( szKey, szBuf );
+				}
+			}
+
+			if (eResult == ChunkFile_Ok)
+			{
+				eResult = pFile->EndChunk();
+			}
+
+			eResult = pFile->BeginChunk( "alphablend" );
+			if( eResult == ChunkFile_Ok )
+			{
+				char szBuf[ MAX_KEYVALUE_LEN ];
+				char szTemp[ 256 ];
+
+				for (int nRow = 0; nRow < nRows; nRow++)
+				{
+					bool bFirst = true;
+					szBuf[ 0 ] = '\0';
+
+					for (int nCol = 0; nCol < nCols; nCol++)
+					{
+						int nIndex = nRow * nCols + nCol;
+
+						if ( bFirst == false )
+						{
+							strcat( szBuf, " " );
+						}
+
+						bFirst = false;
+						Vector4D	vAlphaBlend;
+
+						m_CoreDispInfo.GetAlphaBlend( nIndex, vAlphaBlend );
+						Assert( MAX_MULTIBLEND_CHANNELS == 4 );
+						sprintf( szTemp, "%g %g %g %g", vAlphaBlend.x, vAlphaBlend.y, vAlphaBlend.z, vAlphaBlend.w );
+						strcat( szBuf, szTemp );
+					}
+
+					char szKey[ 10 ];
+					sprintf( szKey, "row%d", nRow );
+					eResult = pFile->WriteKeyValue( szKey, szBuf );
+				}
+			}
+
+			if (eResult == ChunkFile_Ok)
+			{
+				eResult = pFile->EndChunk();
+			}
+
+			for( int i = 0; i < MAX_MULTIBLEND_CHANNELS; i++ )
+			{
+				char temp[ 128 ];
+
+				sprintf( temp, "multiblend_color_%d", i );
+				eResult = pFile->BeginChunk( temp );
+				if( eResult == ChunkFile_Ok )
+				{
+					char szBuf[ MAX_KEYVALUE_LEN ];
+					char szTemp[ 256 ];
+
+					for (int nRow = 0; nRow < nRows; nRow++)
+					{
+						bool bFirst = true;
+						szBuf[ 0 ] = '\0';
+
+						for (int nCol = 0; nCol < nCols; nCol++)
+						{
+							int nIndex = nRow * nCols + nCol;
+
+							if ( bFirst == false )
+							{
+								strcat( szBuf, " " );
+							}
+
+							bFirst = false;
+							Vector4D	vMultiBlend, vAlphaBlend;
+							Vector		vColorBlend[ MAX_MULTIBLEND_CHANNELS ];
+
+							m_CoreDispInfo.GetMultiBlend( nIndex, vMultiBlend, vAlphaBlend, vColorBlend[ 0 ], vColorBlend[ 1 ], vColorBlend[ 2 ], vColorBlend[ 3 ] );
+							sprintf( szTemp, "%g %g %g", vColorBlend[ i ].x, vColorBlend[ i ].y, vColorBlend[ i ].z );
+							strcat( szBuf, szTemp );
+						}
+
+						char szKey[ 10 ];
+						sprintf( szKey, "row%d", nRow );
+						eResult = pFile->WriteKeyValue( szKey, szBuf );
+					}
+				}
+
+				if (eResult == ChunkFile_Ok)
+				{
+					eResult = pFile->EndChunk();
+				}
+			}
 		}
 	}
 

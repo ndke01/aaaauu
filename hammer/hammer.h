@@ -165,6 +165,9 @@ public:
 	static void SetIsNewDocumentVisible( bool bIsVisible );
 	static bool IsNewDocumentVisible( void );
 
+	void SetCustomAccelerator( HWND hWnd, WORD nID );
+	void ClearCustomAccelerator();
+
 	CHammerDocTemplate *pMapDocTemplate;
 	CHammerDocTemplate *pManifestDocTemplate;
 
@@ -200,6 +203,9 @@ protected:
 
 	char m_szAppDir[MAX_PATH];
 	char m_szAutosaveDir[MAX_PATH];
+
+	HWND	m_CustomAcceleratorWindow;
+	HACCEL	m_CustomAccelerator;
 };
 
 

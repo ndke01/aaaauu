@@ -744,6 +744,7 @@ public:
 
 	// Get the current camera position in world space.
 	void GetWorldSpaceCameraPosition( float * pPos ) const;
+	void GetWorldSpaceCameraDirection( float* pDir ) const;
 
 	// Members of IMaterialSystemHardwareConfig
 	bool HasDestAlphaBuffer() const;
@@ -1223,6 +1224,7 @@ public:
 	}
 
 	virtual void SetScreenSizeForVPOS( int pshReg ) {}
+	virtual float GetFarZ() { return 1000.0f; }
 
 	virtual void CopyRenderTargetToScratchTexture( ShaderAPITextureHandle_t srcRt, ShaderAPITextureHandle_t dstTex, Rect_t *pSrcRect = NULL, Rect_t *pDstRect = NULL ) 
 	{
@@ -2876,6 +2878,10 @@ double CShaderAPIEmpty::CurrentTime() const
 
 // Get the current camera position in world space.
 void CShaderAPIEmpty::GetWorldSpaceCameraPosition( float * pPos ) const
+{
+}
+
+void CShaderAPIEmpty::GetWorldSpaceCameraDirection( float* pDir ) const
 {
 }
 

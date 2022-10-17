@@ -13,7 +13,7 @@ $Configuration
 {
 	$Compiler
 	{
-		$AdditionalIncludeDirectories		"$BASE;$SRCDIR\common\shaderdll,$SRCDIR\common\iostream;$SRCDIR\dx9sdk\include;$SRCDIR\engine;$SRCDIR\game\shared;$SRCDIR\utils\common"
+		$AdditionalIncludeDirectories		"$BASE;$SRCDIR\common\shaderdll,$SRCDIR\common\iostream;$SRCDIR\dx9sdk\include;$SRCDIR\engine;$SRCDIR\game\shared;$SRCDIR\utils\common;$SRCDIR\public\wintab\include"
 		$PreprocessorDefinitions			"$BASE;VALVE;PROTECTED_THINGS_DISABLE;VERSION_SAFE_STEAM_API_INTERFACES;NO_WARN_MBCS_MFC_DEPRECATION"
 		$Create/UsePrecompiledHeader		"Use Precompiled Header (/Yu)"
 		$AdditionalOptions					"$BASE /EHa"
@@ -22,7 +22,7 @@ $Configuration
 	$Linker
 	{
 		// Deprecated MBCS MFC libraries for VS 2013 (nafxcw.lib and nafxcwd.lib) can be downloaded from http://go.microsoft.com/?linkid=9832071
-		$AdditionalDependencies				"$BASE winmm.lib rpcrt4.lib"
+		$AdditionalDependencies				"$BASE winmm.lib rpcrt4.lib $SRCDIR\public\wintab\lib\i386\wntab32x.lib"
 	}
 }
 
@@ -320,6 +320,8 @@ $Project "hammer_dll"
 				}
 			}
 		}
+		$File	"tablet.cpp"
+		$File	"tablet.h"
 
 		$File	"StockSolids.cpp"
 		$File	"StockSolids.h"

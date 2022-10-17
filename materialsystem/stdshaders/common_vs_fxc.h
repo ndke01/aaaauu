@@ -536,6 +536,23 @@ float CalcFixedFunctionFog( const float3 worldPos, const int fogType )
 	return CalcFixedFunctionFog( worldPos, fogType != FOGTYPE_RANGE );
 }
 
+float CalcNonFixedFunctionFog( const float3 worldPos, const bool bWaterFog )
+{
+	if( !bWaterFog )
+	{
+		return CalcRangeFogFactorNonFixedFunction( worldPos, cEyePos, cFogMaxDensity, cFogEndOverFogRange, cOOFogRange );
+	}
+	else
+	{
+		return 0.0f; //all done in the pixel shader as of ps20 (current min-spec)
+	}
+}
+
+float CalcNonFixedFunctionFog( const float3 worldPos, const int fogType )
+{
+	return CalcNonFixedFunctionFog( worldPos, fogType != FOGTYPE_RANGE );
+}
+
 
 float RangeFog( const float3 projPos )
 {

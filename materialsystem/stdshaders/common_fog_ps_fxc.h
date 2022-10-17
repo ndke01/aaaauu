@@ -3,7 +3,7 @@
 //
 
 // -- PIXELFOGTYPE is 0 for RANGE FOG, 1 for WATER/HEIGHT FOG --
-// DYNAMIC: "PIXELFOGTYPE"	"0..1" [ = ( pShaderAPI->GetSceneFogMode() == MATERIAL_FOG_LINEAR_BELOW_FOG_Z ) ] 
+// DYNAMIC: "PIXELFOGTYPE"	"0..1"
 
 #if ( PIXELFOGTYPE == 1 )
 	// No matter what shader model we are, we do pixel fog for water.

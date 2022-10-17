@@ -59,6 +59,7 @@
 #include "datacache/idatacache.h"
 #include "steam/steam_api.h"
 #include "p4lib/ip4.h"
+#include "tablet.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
@@ -426,6 +427,7 @@ CHammer::CHammer(void)
 	m_SuppressVideoAllocation = false;
 	m_bForceRenderNextFrame = false;
 	m_bClosing = false;
+	m_CustomAcceleratorWindow = NULL;
 }
 
 
@@ -456,6 +458,8 @@ bool CHammer::Connect( CreateInterfaceFn factory )
 
 	if ( !g_pMDLCache || !g_pFileSystem || !g_pFullFileSystem || !materials || !g_pMaterialSystemHardwareConfig || !g_pStudioRender )
 		return false;
+
+	WinTab_Init();
 
 	// ensure we're in the same directory as the .EXE
 	char *p;
@@ -1214,6 +1218,8 @@ InitReturnVal_t CHammer::HammerInternalInit()
 #ifdef VPROF_HAMMER
 	g_VProfCurrentProfile.Start();
 #endif
+
+	WinTab_Open( m_pMainWnd->m_hWnd );
 	
 	CSplashWnd::HideSplashScreen();
 
@@ -1417,6 +1423,19 @@ void CHammer::SetIsNewDocumentVisible( bool bIsVisible )
 bool CHammer::IsNewDocumentVisible( void )
 {
 	return CHammer::m_bIsNewDocumentVisible;
+}
+
+
+void CHammer::SetCustomAccelerator( HWND hWnd, WORD nID )
+{
+	m_CustomAcceleratorWindow = hWnd;
+	m_CustomAccelerator = ::LoadAccelerators( AfxGetInstanceHandle(), MAKEINTRESOURCE( nID ) );
+}
+
+
+void CHammer::ClearCustomAccelerator( )
+{
+	m_CustomAcceleratorWindow = NULL;
 }
 
 
@@ -1786,6 +1805,14 @@ BOOL CHammer::PreTranslateMessage(MSG* pMsg)
 		{
 			// Typing in an edit control. Don't pretranslate, just translate/dispatch.
 			return FALSE;
+		}
+
+		if ( m_CustomAcceleratorWindow != NULL )
+		{
+			if ( TranslateAccelerator( m_CustomAcceleratorWindow, m_CustomAccelerator, pMsg ) != 0 )
+			{
+				return TRUE;
+			}
 		}
 	}
 

@@ -195,6 +195,8 @@ public:
     inline float GetAlpha( int index );
     inline void GetFlatVert( int index, Vector& v );
     inline void SetFlatVert( int index, const Vector &v );
+	inline void GetMultiBlend( int index, Vector4D &vBlend, Vector4D &vAlphaBlend, Vector &vColor1, Vector &vColor2, Vector &vColor3, Vector &vColor4 );
+	inline void SetMultiBlend( int index, Vector4D &vBlend, Vector4D &vAlphaBlend, Vector &vColor1, Vector &vColor2, Vector &vColor3, Vector &vColor4 );
 
     inline void ResetFieldVectors( void );
     inline void SetFieldVector( int index, Vector const &v );
@@ -449,6 +451,15 @@ private:
     static ChunkFileResult_t LoadDispNormalsKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp);
     static ChunkFileResult_t LoadDispAlphasCallback(CChunkFile *pFile, CMapDisp *pDisp);
     static ChunkFileResult_t LoadDispAlphasKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispMultiBlendCallback(CChunkFile *pFile, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispMultiBlendKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispAlphaBlendCallback(CChunkFile *pFile, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispAlphaBlendKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispMultiBlendColorCallback0(CChunkFile *pFile, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispMultiBlendColorCallback1(CChunkFile *pFile, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispMultiBlendColorCallback2(CChunkFile *pFile, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispMultiBlendColorCallback3(CChunkFile *pFile, CMapDisp *pDisp);
+	static ChunkFileResult_t LoadDispMultiBlendColorKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp);
     static ChunkFileResult_t LoadDispTriangleTagsCallback(CChunkFile *pFile, CMapDisp *pDisp);
     static ChunkFileResult_t LoadDispTriangleTagsKeyCallback(const char *szKey, const char *szValue, CMapDisp *pDisp);
     static ChunkFileResult_t LoadDispAllowedVertsCallback(CChunkFile *pFile, CMapDisp *pDisp);
@@ -726,6 +737,16 @@ inline void CMapDisp::GetFlatVert( int index, Vector& v )
 inline void CMapDisp::SetFlatVert( int index, const Vector &v )
 {
     m_CoreDispInfo.SetFlatVert( index, v );
+}
+
+inline void CMapDisp::GetMultiBlend( int index, Vector4D &vBlend, Vector4D &vAlphaBlend, Vector &vColor1, Vector &vColor2, Vector &vColor3, Vector &vColor4 )
+{
+	m_CoreDispInfo.GetMultiBlend( index, vBlend, vAlphaBlend, vColor1, vColor2, vColor3, vColor4 );
+}
+
+inline void CMapDisp::SetMultiBlend( int index, Vector4D &vBlend, Vector4D &vAlphaBlend, Vector &vColor1, Vector &vColor2, Vector &vColor3, Vector &vColor4 )
+{
+	m_CoreDispInfo.SetMultiBlend( index, vBlend, vAlphaBlend, vColor1, vColor2, vColor3, vColor4 );
 }
 
 //-----------------------------------------------------------------------------

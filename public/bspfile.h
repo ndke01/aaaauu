@@ -13,6 +13,7 @@
 #include "mathlib/mathlib.h"
 #endif
 
+#include "mathlib/vector4d.h"
 #include "datamap.h"
 #include "mathlib/bumpvects.h"
 #include "mathlib/compressed_light_cube.h"
@@ -353,6 +354,7 @@ enum
 	LUMP_FACES_HDR					= 58,	// HDR maps may have different face data.
 	LUMP_MAP_FLAGS                  = 59,   // extended level-wide flags. not present in all levels
 	LUMP_OVERLAY_FADES				= 60,	// Fade distances for overlays
+	LUMP_DISP_MULTIBLEND			= 61,	// Displacement multiblend info
 };
 
 
@@ -635,6 +637,23 @@ public:
 	DECLARE_BYTESWAP_DATADESC();
 	unsigned short m_uiTags;		// Displacement triangle tags.
 };
+
+#define MAX_MULTIBLEND_CHANNELS		4
+
+class CDispMultiBlend
+{
+public:
+	DECLARE_BYTESWAP_DATADESC();
+
+	Vector4D	m_vMultiBlend;
+	Vector4D	m_vAlphaBlend;
+	Vector		m_vMultiBlendColors[ MAX_MULTIBLEND_CHANNELS ];
+};
+
+#define DISP_MULTIBLEND_PROP_THRESHOLD	2.0f
+
+#define DISP_INFO_FLAG_HAS_MULTIBLEND	0x40000000
+#define DISP_INFO_FLAG_MAGIC			0x80000000
 
 class ddispinfo_t
 {

@@ -176,6 +176,11 @@ BEGIN_BYTESWAP_DATADESC( CDispTri )
 	DEFINE_FIELD( m_uiTags, FIELD_SHORT ),
 END_BYTESWAP_DATADESC()
 
+BEGIN_BYTESWAP_DATADESC( CDispMultiBlend )
+	DEFINE_FIELD( m_vMultiBlend, FIELD_VECTOR4D ),
+	DEFINE_FIELD( m_vAlphaBlend, FIELD_VECTOR4D ),
+END_BYTESWAP_DATADESC()
+
 BEGIN_BYTESWAP_DATADESC( CFaceMacroTextureInfo )
 	DEFINE_FIELD( m_MacroTextureNameID, FIELD_SHORT ),
 END_BYTESWAP_DATADESC()
@@ -580,6 +585,7 @@ static const char *s_LumpNames[] = {
 	"LUMP_FACES_HDR",						// 58
 	"LUMP_MAP_FLAGS",						// 59
 	"LUMP_OVERLAY_FADES",					// 60
+	"LUMP_DISP_MULTIBLEND"					// 61
 };
 
 const char *GetLumpName( unsigned int lumpnum )
@@ -665,6 +671,7 @@ dtexdata_t	dtexdata[MAX_MAP_TEXDATA];
 CUtlVector<ddispinfo_t> g_dispinfo;
 CUtlVector<CDispVert> g_DispVerts;
 CUtlVector<CDispTri> g_DispTris;
+CUtlVector<CDispMultiBlend> g_DispMultiBlend;
 CUtlVector<unsigned char> g_DispLightmapSamplePositions; // LUMP_DISP_LIGHTMAP_SAMPLE_POSITIONS
 
 int         numorigfaces;
@@ -2314,6 +2321,7 @@ void LoadBSPFile( const char *filename )
 	CopyLump( LUMP_DISPINFO, g_dispinfo );
     CopyLump( LUMP_DISP_VERTS, g_DispVerts );
 	CopyLump( LUMP_DISP_TRIS, g_DispTris );
+	CopyLump( LUMP_DISP_MULTIBLEND, g_DispMultiBlend );
     CopyLump( FIELD_CHARACTER, LUMP_DISP_LIGHTMAP_SAMPLE_POSITIONS, g_DispLightmapSamplePositions );
 	CopyLump( LUMP_FACE_MACRO_TEXTURE_INFO, g_FaceMacroTextureInfos );
 	
@@ -2441,6 +2449,7 @@ void UnloadBSPFile()
 	g_dispinfo.Purge();
 	g_DispVerts.Purge();
 	g_DispTris.Purge();
+	g_DispMultiBlend.Purge();
 
 	g_DispLightmapSamplePositions.Purge();
 	g_FaceMacroTextureInfos.Purge();
@@ -2743,6 +2752,7 @@ void WriteBSPFile( const char *filename, char *pUnused )
     AddLump( LUMP_DISPINFO, g_dispinfo );
     AddLump( LUMP_DISP_VERTS, g_DispVerts );
 	AddLump( LUMP_DISP_TRIS, g_DispTris );
+	AddLump( LUMP_DISP_MULTIBLEND, g_DispMultiBlend );
     AddLump( LUMP_DISP_LIGHTMAP_SAMPLE_POSITIONS, g_DispLightmapSamplePositions );
 	AddLump( LUMP_FACE_MACRO_TEXTURE_INFO, g_FaceMacroTextureInfos );
  
@@ -2972,10 +2982,11 @@ void PrintBSPFileSizes (void)
 	totalmemory += ArrayUsage( "texinfos",		texinfo.Count(),MAX_MAP_TEXINFO,		sizeof(texinfo_t) );
 	totalmemory += ArrayUsage( "texdata",		numtexdata,		ENTRIES(dtexdata),		ENTRYSIZE(dtexdata) );
     
-	totalmemory += ArrayUsage( "dispinfos",     g_dispinfo.Count(),			0,			sizeof( ddispinfo_t ) );
-    totalmemory += ArrayUsage( "disp_verts",	g_DispVerts.Count(),		0,			sizeof( g_DispVerts[0] ) );
-    totalmemory += ArrayUsage( "disp_tris",		g_DispTris.Count(),			0,			sizeof( g_DispTris[0] ) );
-    totalmemory += ArrayUsage( "disp_lmsamples",g_DispLightmapSamplePositions.Count(),0,sizeof( g_DispLightmapSamplePositions[0] ) );
+	totalmemory += ArrayUsage( "dispinfos",			g_dispinfo.Count(),			0,			sizeof( ddispinfo_t ) );
+    totalmemory += ArrayUsage( "disp_verts",		g_DispVerts.Count(),		0,			sizeof( g_DispVerts[0] ) );
+    totalmemory += ArrayUsage( "disp_tris",			g_DispTris.Count(),			0,			sizeof( g_DispTris[0] ) );
+	totalmemory += ArrayUsage( "disp_multiblend",	g_DispMultiBlend.Count(),	0,			sizeof( g_DispMultiBlend[0] ) );
+    totalmemory += ArrayUsage( "disp_lmsamples",	g_DispLightmapSamplePositions.Count(),0,sizeof( g_DispLightmapSamplePositions[0] ) );
 	
 	totalmemory += ArrayUsage( "faces",			numfaces,		ENTRIES(dfaces),		ENTRYSIZE(dfaces) );
 	totalmemory += ArrayUsage( "hdr faces",     numfaces_hdr,	ENTRIES(dfaces_hdr),	ENTRYSIZE(dfaces_hdr) );
@@ -4929,6 +4940,7 @@ bool SwapBSPFile( const char *pInFilename, const char *pOutFilename, bool bSwapO
 	// Strip dead or non relevant lumps
 	g_pBSPHeader->lumps[LUMP_DISP_LIGHTMAP_ALPHAS].filelen = 0;
 	g_pBSPHeader->lumps[LUMP_FACEIDS].filelen = 0;
+	g_pBSPHeader->lumps[LUMP_DISP_MULTIBLEND].filelen = 0;
 
 	// Strip obsolete LDR in favor of HDR
 	if ( SwapLumpToDisk<dface_t>( LUMP_FACES_HDR ) )

@@ -366,6 +366,7 @@ public:
 	ShaderAPITextureHandle_t				GetFullbrightBumpedLightmapTextureHandle() const		{ return m_FullbrightBumpedLightmapTextureHandle; }
 	ShaderAPITextureHandle_t				GetBlackTextureHandle() const							{ return m_BlackTextureHandle; }
 	ShaderAPITextureHandle_t				GetFlatNormalTextureHandle() const						{ return m_FlatNormalTextureHandle; }
+	ShaderAPITextureHandle_t				GetFlatSSBumpTextureHandle() const						{ return m_FlatSSBumpTextureHandle; }
 	ShaderAPITextureHandle_t				GetGreyTextureHandle() const							{ return m_GreyTextureHandle; }
 	ShaderAPITextureHandle_t				GetGreyAlphaZeroTextureHandle() const					{ return m_GreyAlphaZeroTextureHandle; }
 	ShaderAPITextureHandle_t				GetWhiteTextureHandle() const							{ return m_WhiteTextureHandle; }
@@ -658,6 +659,7 @@ private:
 	ShaderAPITextureHandle_t				m_FullbrightBumpedLightmapTextureHandle;
 	ShaderAPITextureHandle_t 				m_BlackTextureHandle;
 	ShaderAPITextureHandle_t				m_FlatNormalTextureHandle;
+	ShaderAPITextureHandle_t				m_FlatSSBumpTextureHandle;
 	ShaderAPITextureHandle_t				m_GreyTextureHandle;
 	ShaderAPITextureHandle_t				m_GreyAlphaZeroTextureHandle;
 	ShaderAPITextureHandle_t				m_WhiteTextureHandle;

@@ -1079,6 +1079,11 @@ inline ShaderAPITextureHandle_t CMatRenderContext::GetFlatNormalTextureHandle() 
 	return GetMaterialSystem()->GetFlatNormalTextureHandle();
 }
 
+inline ShaderAPITextureHandle_t CMatRenderContext::GetFlatSSBumpTextureHandle() const
+{
+	return GetMaterialSystem()->GetFlatSSBumpTextureHandle();
+}
+
 inline ShaderAPITextureHandle_t CMatRenderContext::GetGreyTextureHandle() const
 {
 	return GetMaterialSystem()->GetGreyTextureHandle();
@@ -2660,6 +2665,10 @@ void CMatRenderContext::BindStandardTexture( Sampler_t sampler, StandardTextureI
 		g_pShaderAPI->BindTexture( sampler, GetFlatNormalTextureHandle() );
 		return;
 
+	case TEXTURE_SSBUMP_FLAT:
+		g_pShaderAPI->BindTexture( sampler, GetFlatSSBumpTextureHandle() );
+		return;
+
 	case TEXTURE_NORMALIZATION_CUBEMAP:
 		TextureManager()->NormalizationCubemap()->Bind( sampler );
 		return;
@@ -2759,6 +2768,7 @@ void CMatRenderContext::GetStandardTextureDimensions( int *pWidth, int *pHeight,
 	case TEXTURE_GREY:
 	case TEXTURE_GREY_ALPHA_ZERO:
 	case TEXTURE_NORMALMAP_FLAT:
+	case TEXTURE_SSBUMP_FLAT:
 	default:
 		Assert( 0 );
 		Warning( "GetStandardTextureDimensions: still unimplemented for this type!\n" );

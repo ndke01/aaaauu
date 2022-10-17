@@ -37,8 +37,16 @@ static void SetDispTraceSurfaceProps( trace_t *pTrace, CDispCollTree *pDisp )
 {
 	// use the default surface properties
 	pTrace->surface.name = "**displacement**";
-	pTrace->surface.flags = 0;
-	if ( pTrace->IsDispSurfaceProp2() )
+	pTrace->surface.flags = pDisp->GetTexinfoFlags();
+	if ( pTrace->IsDispSurfaceProp4() )
+	{
+		pTrace->surface.surfaceProps = pDisp->GetSurfaceProps( 3 );
+	}
+	else if ( pTrace->IsDispSurfaceProp3() )
+	{
+		pTrace->surface.surfaceProps = pDisp->GetSurfaceProps( 2 );
+	}
+	else if ( pTrace->IsDispSurfaceProp2() )
 	{
 		pTrace->surface.surfaceProps = pDisp->GetSurfaceProps( 1 );
 	}
