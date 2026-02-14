@@ -45,8 +45,6 @@
 #define MOVEMENT_ACCURACY_DECAYED	0
 #define MOVEMENT_CURVE01_EXPONENT   0.25
 
-#define VIEWPUNCH_COMPENSATE_MAGIC_SCALAR 0.65 // cl_flinch_scale.GetFloat()
-
 extern WeaponRecoilData g_WeaponRecoilData;
 
 extern ConVar cl_righthand;
@@ -532,9 +530,16 @@ void CWeaponCSBase::CallSecondaryAttack()
 	m_fLastShotTime = gpGlobals->curtime;
 }
 
+#ifdef CLIENT_DLL
+extern ConVar cl_disable_shooting_effects;
+#endif
+
 void CWeaponCSBase::UpdateGunHeat( float heat, int iAttachmentIndex )
 {
 #ifdef CLIENT_DLL
+	if ( cl_disable_shooting_effects.GetBool() )
+		return;
+
 	static const float SECONDS_FOR_COOL_DOWN = 2.0f;
 	static const float MIN_TIME_BETWEEN_SMOKES = 4.0f;
 
@@ -1012,17 +1017,17 @@ void CWeaponCSBase::Precache( void )
 	if ( GetCSWpnData().m_szStatTrakModel[0] != 0 )
 		PrecacheModel( GetCSWpnData().m_szStatTrakModel );
 
-	//if ( GetCSWpnData().m_szEjectBrassEffect[0] != 0 )
-	//	PrecacheParticleSystem( GetCSWpnData().m_szEjectBrassEffect );
+	if ( GetCSWpnData().m_szEjectBrassEffect[0] != 0 )
+		PrecacheParticleSystem( GetCSWpnData().m_szEjectBrassEffect );
 	
-	/*if ( GetCSWpnData().m_szMuzzleFlash1stPerson[0] != 0 )
+	if ( GetCSWpnData().m_szMuzzleFlash1stPerson[0] != 0 )
 		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash1stPerson );
 	if ( GetCSWpnData().m_szMuzzleFlash1stPersonAlt[0] != 0 )
 		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash1stPersonAlt );
 	if ( GetCSWpnData().m_szMuzzleFlash3rdPerson[0] != 0 )
 		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash3rdPerson );
 	if ( GetCSWpnData().m_szMuzzleFlash3rdPersonAlt[0] != 0 )
-		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash3rdPersonAlt );*/
+		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash3rdPersonAlt );
 
 	if ( GetCSWpnData().m_szHeatEffect[0] != 0 )
 		PrecacheParticleSystem( GetCSWpnData().m_szHeatEffect );
@@ -1038,7 +1043,6 @@ void CWeaponCSBase::Precache( void )
 		PrecacheScriptSound( GetCSWpnData().m_szZoomOUTSound );
 	}
 
-	PrecacheScriptSound( "Default.Zoom" );
 	PrecacheScriptSound( "Weapon.AutoSemiAutoSwitch" );
 
 	// PiMoN: weaponscript parsing happens on Precache() of BaseCombatWeapon
@@ -1378,8 +1382,6 @@ void CWeaponCSBase::DefaultTouch(CBaseEntity *pOther)
 
 #if defined( CLIENT_DLL )
 ConVar cl_cam_driver_compensation_scale( "cl_cam_driver_compensation_scale", "0.75", 0, "" );
-ConVar cl_crosshair_recoil( "cl_crosshair_recoil", "0", FCVAR_CHEAT, "Recoil/aimpunch will move the user's crosshair to show the effect", true, 0, true, 1 );
-extern ConVar view_recoil_tracking;
 
 	//-----------------------------------------------------------------------------
 	// Purpose: Draw the weapon's crosshair
@@ -1588,8 +1590,9 @@ extern ConVar view_recoil_tracking;
 		int iCenterY = ScreenHeight() / 2;
 #endif
 
-		float flAngleToScreenPixel = VIEWPUNCH_COMPENSATE_MAGIC_SCALAR * 2 * (ScreenHeight() / (2.0f * tanf( DEG2RAD( pPlayer->GetFOV() ) / 2.0f )));
+		float flAngleToScreenPixel = 0;
 
+#ifdef CLIENT_DLL
 		// subtract a ratio of cam driver motion from crosshair according to cl_cam_driver_compensation_scale
 		if ( cl_cam_driver_compensation_scale.GetFloat() != 0 )
 		{
@@ -1602,23 +1605,31 @@ extern ConVar view_recoil_tracking;
 					QAngle angCamDriver = vm->m_flCamDriverWeight * vm->m_angCamDriverLastAng * clamp( cl_cam_driver_compensation_scale.GetFloat(), -10.0f, 10.0f );
 					if ( angCamDriver.x != 0 || angCamDriver.y != 0  )
 					{
+						flAngleToScreenPixel = 0.65 * 2 * ( ScreenHeight() / ( 2.0f * tanf(DEG2RAD( pPlayer->GetFOV() ) / 2.0f) ) );
 						iCenterY -= ( flAngleToScreenPixel * sinf( DEG2RAD( angCamDriver.x ) ) ) ;
 						iCenterX += ( flAngleToScreenPixel * sinf( DEG2RAD( angCamDriver.y ) ) ) ;
 					}
 				}
 			}
 		}
+#endif
 
-		if ( cl_crosshair_recoil.GetBool() )
+		/*
+		// Optionally subtract out viewangle since it doesn't affect shooting.
+		if ( cl_flinch_compensate_crosshair.GetBool() )
 		{
-		    QAngle viewPunch = pPlayer->GetAimPunchAngle();
+		QAngle viewPunch = pPlayer->GetViewPunchAngle();
 
-		    if ( viewPunch.x != 0 || viewPunch.y != 0 )
-			{
-				iCenterY += flAngleToScreenPixel * sinf( DEG2RAD( viewPunch.x ) ) * (1.0f - view_recoil_tracking.GetFloat());
-				iCenterX -= flAngleToScreenPixel * sinf( DEG2RAD( viewPunch.y ) ) * (1.0f - view_recoil_tracking.GetFloat());
-			}
+		if ( viewPunch.x != 0 || viewPunch.y != 0 )
+		{
+		if ( flAngleToScreenPixel == 0 )
+		flAngleToScreenPixel = VIEWPUNCH_COMPENSATE_MAGIC_SCALAR * 2 * ( ScreenHeight() / ( 2.0f * tanf(DEG2RAD( pPlayer->GetFOV() ) / 2.0f) ) );
+
+		iCenterY -= flAngleToScreenPixel * sinf( DEG2RAD( viewPunch.x ) );
+		iCenterX += flAngleToScreenPixel * sinf( DEG2RAD( viewPunch.y ) );
 		}
+		}
+		*/
 
 		float flAlphaSplitInner = cl_crosshair_dynamic_splitalpha_innermod.GetFloat();
 		float flAlphaSplitOuter = cl_crosshair_dynamic_splitalpha_outermod.GetFloat();
@@ -1774,7 +1785,7 @@ extern ConVar view_recoil_tracking;
 	}
 
 #ifdef CLIENT_DLL
-	/*int CWeaponCSBase::GetMuzzleAttachmentIndex( C_BaseAnimating* pAnimating, bool isThirdPerson )
+	int CWeaponCSBase::GetMuzzleAttachmentIndex( C_BaseAnimating* pAnimating, bool isThirdPerson )
 	{
 		if ( pAnimating )
 		{
@@ -1787,9 +1798,9 @@ extern ConVar view_recoil_tracking;
 				return pAnimating->LookupAttachment( "1" );
 		}
 		return -1;
-	}*/
+	}
 
-	/*const char* CWeaponCSBase::GetMuzzleFlashEffectName( bool bThirdPerson )
+	const char* CWeaponCSBase::GetMuzzleFlashEffectName( bool bThirdPerson )
 	{
 		if ( HasSilencer() > 0 && IsSilenced() )
 		{
@@ -1812,13 +1823,16 @@ extern ConVar view_recoil_tracking;
 		}
 
 		return -1;
-	}*/
+	}
 #endif
 
 	bool CWeaponCSBase::OnFireEvent( C_BaseViewModel *pViewModel, const Vector& origin, const QAngle& angles, int event, const char *options )
 	{
 		if( event == 5001 )
 		{
+			if ( cl_disable_shooting_effects.GetBool() )
+				return true;
+
 			C_CSPlayer* pPlayer = ToCSPlayer( GetOwner() );
 
 			if ( !pPlayer )
@@ -1829,39 +1843,50 @@ extern ConVar view_recoil_tracking;
 
 			// hide particle effects when we're interpolating between observer targets
 			C_BasePlayer* pLocalPlayer = C_BasePlayer::GetLocalPlayer();
-			bool bLocalThirdPerson = ( ( pPlayer == pLocalPlayer ) && pPlayer->ShouldDraw() );
 			if ( pLocalPlayer && pLocalPlayer->GetObserverTarget() == pPlayer && pLocalPlayer->GetObserverMode() == OBS_MODE_IN_EYE && pLocalPlayer->GetObserverInterpState() == C_BasePlayer::OBSERVER_INTERP_TRAVELING )
 				return true;
 
-			CEffectData data;
-			data.m_fFlags = 0;
-			data.m_hEntity = pViewModel->GetRefEHandle();
-			data.m_nAttachmentIndex = 1;
-			data.m_flScale = GetCSWpnData().m_flMuzzleScale;
+			bool bLocalThirdPerson = ( ( pPlayer == pLocalPlayer ) && pPlayer->ShouldDraw() );
 
-			switch( GetMuzzleFlashStyle() )
-				{
-			case CS_MUZZLEFLASH_NONE:
-				break;
+			Vector origin;
+			int iAttachmentIndex = GetMuzzleAttachmentIndex( pViewModel );
+			const char* pszEffect = GetMuzzleFlashEffectName( false );
 
-			case CS_MUZZLEFLASH_X:
+			if ( pszEffect && Q_strlen( pszEffect ) > 0 && iAttachmentIndex >= 0 )
+			{
+				// The view model fixes up the split screen visibility of any effects spawned off of it.
+				if ( !bLocalThirdPerson )
+					DispatchParticleEffect( pszEffect, PATTACH_POINT_FOLLOW, pViewModel, iAttachmentIndex, false );
+
+				// we can't trust this position
+				//pViewModel->GetAttachment( iAttachmentIndex, origin );
+
+				//silencers produce no light at all - even smaller lights would illuminate smoke or cause unwanted visual effects
+				if ( !(HasSilencer() > 0 && IsSilenced()) )
 				{
-					DispatchEffect( "CS_MuzzleFlash_X", data );
+					CPVSFilter filter( origin );
+					origin = pPlayer->GetAbsOrigin() + pPlayer->GetViewOffset();
+					QAngle	vangles;
+					Vector	vforward, vright, vup;
+					engine->GetViewAngles( vangles );
+					AngleVectors( vangles, &vforward, &vright, &vup );
+					VectorMA( origin, cl_righthand.GetBool() ? 4 : -4, vright, origin );
+					VectorMA( origin, 31, vforward, origin );
+					origin[2] += 3.0f;
+
+					TE_DynamicLight( filter, 0.0, &origin, 255, 186, 64, 5, 70, 0.05, 768, LIGHT_INDEX_TE_DYNAMIC, true );
 				}
-				break;
 
-			case CS_MUZZLEFLASH_NORM:
-			default:
-				{
-					DispatchEffect( "CS_MuzzleFlash", data );
-				}
-				break;
+				UpdateGunHeat( GetCSWpnData().m_flHeatPerShot, iAttachmentIndex );
 			}
 
 			return true;
 		}
-		/*else if ( event == AE_CLIENT_EJECT_BRASS )
+		else if ( event == AE_CLIENT_EJECT_BRASS )
 		{
+			if ( cl_disable_shooting_effects.GetBool() )
+				return true;
+
 			C_CSPlayer *pPlayer = ToCSPlayer( GetOwner() );
 			if( pPlayer && pPlayer->GetFOV() != pPlayer->GetDefaultFOV() && pPlayer->m_bIsScoped && GetCSWpnData().m_bHideViewmodelWhenZoomed )
 				return true;
@@ -1882,7 +1907,6 @@ extern ConVar view_recoil_tracking;
 
 			if ( pszEffect && Q_strlen( pszEffect ) > 0 && iAttachmentIndex >= 0 )
 			{
-
 				C_BasePlayer* pLocalPlayer = C_BasePlayer::GetLocalPlayer();
 				bool bLocalThirdPerson = ((pPlayer == pLocalPlayer) && pPlayer->ShouldDraw());
 
@@ -1892,7 +1916,7 @@ extern ConVar view_recoil_tracking;
 			}
 
 			return true;
-		}*/
+		}
 		else if ( event == AE_CL_SET_STATTRAK_GLOW )
 		{
 			pViewModel->SetStatTrakGlowMultiplier( atof( options ) );
@@ -1943,16 +1967,6 @@ extern ConVar view_recoil_tracking;
 		}
 
 		return BaseClass::OnFireEvent( pViewModel, origin, angles, event, options );
-	}
-
-	int CWeaponCSBase::GetMuzzleFlashStyle( void )
-	{
-		return GetCSWpnData().m_iMuzzleFlashStyle;
-	}
-
-	int CWeaponCSBase::GetMuzzleAttachment( void )
-	{
-		return LookupAttachment( "muzzle_flash" );
 	}
 
 #else
@@ -3018,7 +3032,7 @@ void CWeaponCSBase::UpdateAccuracyPenalty( )
 	fNewPenalty += RemapValClamped( pPlayer->GetAbsVelocity().Length2D(), 
 		weaponInfo.GetMaxSpeed(m_weaponMode, GetEconItemView()) * CS_PLAYER_SPEED_DUCK_MODIFIER, 
 		weaponInfo.GetMaxSpeed(m_weaponMode, GetEconItemView()) * 0.95f,							// max out at 95% of run speed to avoid jitter near max speed
-		0.0f, weaponInfo.GetInaccuracyMove( m_weaponMode, GetEconItemView( ) ) );
+		0.0f, weaponInfo.GetInaccuracyMove( m_weaponMode, GetEconItemView( ) );
 #endif
 
 
