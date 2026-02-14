@@ -401,9 +401,6 @@ protected:
 #define UNIQUE_ID UID_CAT2(UID_PREFIX,__LINE__)
 #endif
 
-#define _MKSTRING(arg) #arg
-#define MKSTRING(arg) _MKSTRING(arg)
-
 // this allows enumerations to be used as flags, and still remain type-safe!
 #define DEFINE_ENUM_BITWISE_OPERATORS( Type ) \
 	inline Type  operator|  ( Type  a, Type b ) { return Type( int( a ) | int( b ) ); } \
