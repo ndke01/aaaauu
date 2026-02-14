@@ -97,8 +97,6 @@ BEGIN_VS_SHADER( UnlitGeneric, "Help for UnlitGeneric" )
 		info.m_nDetailTextureBlendFactor = DETAILBLENDFACTOR;
 		info.m_nDetailTextureTransform = DETAILTEXTURETRANSFORM;
 
-		info.m_nDecalTextureCombineMode = DECALBLENDMODE;
-
 		info.m_nEnvmap = ENVMAP;
 		info.m_nEnvmapFrame = ENVMAPFRAME;
 		info.m_nEnvmapMask = ENVMAPMASK;
@@ -164,8 +162,6 @@ BEGIN_VS_SHADER( UnlitGeneric, "Help for UnlitGeneric" )
 		info.m_nDepthBlend = DEPTHBLEND;
 		info.m_nDepthBlendScale = DEPTHBLENDSCALE;
 		info.m_nReceiveFlashlight = RECEIVEFLASHLIGHT;
-
-		info.m_nPearlescent = -1;
 	}
 
 	SHADER_INIT_PARAMS()
