@@ -602,8 +602,6 @@ public:
 	void									DoStartupShaderPreloading( void ) {};
 #endif
 
-	virtual ColorCorrectionHandle_t			FindLookup( const char *pName );
-
 private:
 	void QueueMatrixSync();
 

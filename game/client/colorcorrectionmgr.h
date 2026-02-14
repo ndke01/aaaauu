@@ -1,4 +1,4 @@
-//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
+//========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose : Singleton manager for color correction on the client
 //
@@ -14,8 +14,6 @@
 
 #include "igamesystem.h"
 
-class C_ColorCorrection;
-class C_ColorCorrectionVolume;
 
 //------------------------------------------------------------------------------
 // Purpose : Singleton manager for color correction on the client
@@ -37,12 +35,6 @@ public:
 	ClientCCHandle_t AddColorCorrection( const char *pName, const char *pFileName = NULL );
 	void RemoveColorCorrection( ClientCCHandle_t );
 
-	ClientCCHandle_t AddColorCorrectionEntity( C_ColorCorrection *pEntity, const char *pName, const char *pFileName = NULL );
-	void RemoveColorCorrectionEntity( C_ColorCorrection *pEntity, ClientCCHandle_t );
-
-	ClientCCHandle_t AddColorCorrectionVolume( C_ColorCorrectionVolume *pVolume, const char *pName, const char *pFileName = NULL );
-	void RemoveColorCorrectionVolume( C_ColorCorrectionVolume *pVolume, ClientCCHandle_t );
-
 	// Modify color correction weights
 	void SetColorCorrectionWeight( ClientCCHandle_t h, float flWeight, bool bExclusive = false );
 	void UpdateColorCorrection();
@@ -51,8 +43,6 @@ public:
 
 	// Is color correction active?
 	bool HasNonZeroColorCorrectionWeights() const;
-
-	ClientCCHandle_t FindColorCorrection( const char *pName );
 
 private:
 	int m_nActiveWeightCount;
@@ -71,8 +61,6 @@ private:
 	void CommitColorCorrectionWeights();
 };
 
-void UpdateColorCorrectionEntities( C_BasePlayer *pPlayer, float ccScale, C_ColorCorrection **pList, int listCount );
-void UpdateColorCorrectionVolumes( C_BasePlayer *pPlayer, float ccScale, C_ColorCorrectionVolume **pList, int listCount );
 
 //------------------------------------------------------------------------------
 // Singleton access

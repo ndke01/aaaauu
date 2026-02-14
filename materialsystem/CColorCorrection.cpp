@@ -157,9 +157,6 @@ public:
 	virtual void GetCurrentColorCorrection( ShaderColorCorrectionInfo_t* pInfo );
 	virtual void EnableColorCorrection( bool bEnable );
 
-	// returns NULL if not found
-	virtual ColorCorrectionHandle_t FindLookup( const char *pName );
-
 protected:
 	CUtlVector< ColorCorrectionLookup_t * > m_ColorCorrectionList;
     ColorCorrectionHandle_t m_DefaultColorCorrectionHandle;
@@ -408,23 +405,6 @@ ColorCorrectionHandle_t CColorCorrectionSystem::AddLookup( const char *pName )
 	SetLookupWeight( handle, 1.0f );
 
 	return handle;
-}
-
-ColorCorrectionHandle_t CColorCorrectionSystem::FindLookup( const char *pName )
-{
-	ColorCorrectionHandle_t handle = GetLookupHandle( pName );
-	if ( handle == m_DefaultColorCorrectionHandle )
-		return handle;
-
-	ColorCorrectionLookup_t	*pLookup = FindLookup( handle );
-	if ( pLookup )
-	{
-		// Already got one by this name
-		return handle;
-	}
-
-	// not found
-	return (ColorCorrectionHandle_t)0;
 }
 
 //-----------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
+//========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose : Singleton manager for color correction on the client
 //
@@ -19,10 +19,6 @@
 static CColorCorrectionMgr s_ColorCorrectionMgr;
 CColorCorrectionMgr *g_pColorCorrectionMgr = &s_ColorCorrectionMgr;
 
-static ConVar mat_colcorrection_editor( "mat_colcorrection_editor", "0" );
-
-static CUtlVector<C_ColorCorrection *> g_ColorCorrectionList;
-static CUtlVector<C_ColorCorrectionVolume *> g_ColorCorrectionVolumeList;
 
 //------------------------------------------------------------------------------
 // Constructor
@@ -72,48 +68,6 @@ void CColorCorrectionMgr::RemoveColorCorrection( ClientCCHandle_t h )
 	}
 }
 
-ClientCCHandle_t CColorCorrectionMgr::FindColorCorrection( const char *pName )
-{
-	CMatRenderContextPtr pRenderContext( g_pMaterialSystem );
-
-	ColorCorrectionHandle_t ccHandle = pRenderContext->FindLookup( pName );
-	
-	return (ClientCCHandle_t)ccHandle;
-}
-
-ClientCCHandle_t CColorCorrectionMgr::AddColorCorrectionEntity( C_ColorCorrection *pEntity, const char *pName, const char *pFileName )
-{
-	ClientCCHandle_t h = AddColorCorrection(pName, pFileName);
-	if ( h != INVALID_CLIENT_CCHANDLE )
-	{
-		Assert(g_ColorCorrectionList.Find(pEntity) == -1);
-		g_ColorCorrectionList.AddToTail(pEntity);
-	}
-	return h;
-}
-
-void CColorCorrectionMgr::RemoveColorCorrectionEntity( C_ColorCorrection *pEntity, ClientCCHandle_t h)
-{
-	RemoveColorCorrection(h);
-	g_ColorCorrectionList.FindAndFastRemove(pEntity);
-}
-
-ClientCCHandle_t CColorCorrectionMgr::AddColorCorrectionVolume( C_ColorCorrectionVolume *pVolume, const char *pName, const char *pFileName )
-{
-	ClientCCHandle_t h = AddColorCorrection(pName, pFileName);
-	if ( h != INVALID_CLIENT_CCHANDLE )
-	{
-		Assert(g_ColorCorrectionVolumeList.Find(pVolume) == -1);
-		g_ColorCorrectionVolumeList.AddToTail(pVolume);
-	}
-	return h;
-}
-
-void CColorCorrectionMgr::RemoveColorCorrectionVolume( C_ColorCorrectionVolume *pVolume, ClientCCHandle_t h)
-{
-	RemoveColorCorrection(h);
-	g_ColorCorrectionVolumeList.FindAndFastRemove(pVolume);
-}
 
 //------------------------------------------------------------------------------
 // Modify color correction weights
@@ -195,7 +149,7 @@ void CColorCorrectionMgr::SetResetable( ClientCCHandle_t h, bool bResetable )
 //------------------------------------------------------------------------------
 bool CColorCorrectionMgr::HasNonZeroColorCorrectionWeights() const
 {
-	return ( m_nActiveWeightCount != 0 ) || mat_colcorrection_editor.GetBool();
+return (m_nActiveWeightCount != 0);
 }
 
 void CColorCorrectionMgr::UpdateColorCorrection()
@@ -211,9 +165,6 @@ void CColorCorrectionMgr::UpdateColorCorrection()
 	}
 
 	pClientMode->OnColorCorrectionWeightsReset();
-	float ccScale = pClientMode->GetColorCorrectionScale();
 
-	UpdateColorCorrectionEntities( pPlayer, ccScale, g_ColorCorrectionList.Base(), g_ColorCorrectionList.Count() );
-	UpdateColorCorrectionVolumes( pPlayer, ccScale, g_ColorCorrectionVolumeList.Base(), g_ColorCorrectionVolumeList.Count() );
 	CommitColorCorrectionWeights();
 }

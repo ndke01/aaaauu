@@ -129,7 +129,6 @@ public:
 	//=============================================================================
 
 	virtual void	OnColorCorrectionWeightsReset( void ) = 0;
-	virtual float	GetColorCorrectionScale( void ) const = 0;
 
 	virtual void	DoPostScreenSpaceEffects( const CViewSetup *pSetup ) = 0;
 

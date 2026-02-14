@@ -70,7 +70,6 @@
 #include "dt_utlvector_send.h"
 #include "vote_controller.h"
 #include "ai_speech.h"
-#include "fogvolume.h"
 #ifdef CSTRIKE_DLL
 #include "weapon_c4.h"
 #include "cs_gamerules.h"
@@ -464,9 +463,6 @@ BEGIN_DATADESC( CBasePlayer )
 
 	DEFINE_FIELD( m_nNumCrateHudHints, FIELD_INTEGER ),
 
-	DEFINE_FIELD( m_hPostProcessCtrl, FIELD_EHANDLE ),
-	DEFINE_FIELD( m_hColorCorrectionCtrl, FIELD_EHANDLE ),
-
 	DEFINE_FIELD( m_flDuckAmount, FIELD_FLOAT ),
 	DEFINE_FIELD( m_flDuckSpeed, FIELD_FLOAT ),
 
@@ -648,9 +644,6 @@ CBasePlayer::CBasePlayer( )
 
 	// NVNT default to no haptics
 	m_bhasHaptics = false;
-
-	m_hPostProcessCtrl.Set( NULL );
-	m_hColorCorrectionCtrl.Set( NULL );
 
 	m_vecConstraintCenter = vec3_origin;
 
@@ -5165,14 +5158,6 @@ void CBasePlayer::Spawn( void )
 	m_flDuckSpeed = CS_PLAYER_DUCK_SPEED_IDEAL;
 }
 
-void CBasePlayer::UpdateMapEntityPointers( void )
-{
-	// Initialize the fog and postprocess controllers.
-	InitFogController();
-	InitPostProcessController();
-	InitColorCorrectionController();
-}
-
 void CBasePlayer::Activate( void )
 {
 	BaseClass::Activate();
@@ -8113,12 +8098,6 @@ void SendProxy_CropFlagsToPlayerFlagBitsLength( const SendProp *pProp, const voi
 		SendPropArray	( SendPropEHandle( SENDINFO_ARRAY( m_hViewModel ) ), m_hViewModel ),
 		SendPropString	(SENDINFO(m_szLastPlaceName) ),
 
-		SendPropInt		(SENDINFO( m_iDeathPostEffect ) ),
-		
-		// Postprocess data
-		SendPropEHandle		( SENDINFO(m_hPostProcessCtrl) ),
-		SendPropEHandle		( SENDINFO(m_hColorCorrectionCtrl) ),
-
 #if defined USES_ECON_ITEMS
 		SendPropUtlVector( SENDINFO_UTLVECTOR( m_hMyWearables ), MAX_WEARABLES_SENT_FROM_SERVER, SendPropEHandle( NULL, 0 ) ),
 #endif // USES_ECON_ITEMS
@@ -8211,71 +8190,6 @@ unsigned int CBasePlayer::PlayerSolidMask( bool brushOnly ) const
 	}
 
 	return MASK_PLAYERSOLID;
-}
-
-//--------------------------------------------------------------------------------------------------------
-void CBasePlayer::UpdateFXVolume( void )
-{
-	CFogController *pFogController = NULL;
-	CPostProcessController *pPostProcessController = NULL;
-	CColorCorrection* pColorCorrectionEnt = NULL;
-
-	Vector eyePos;
-	CBaseEntity *pViewEntity = GetViewEntity();
-	if ( pViewEntity )
-	{
-		eyePos = pViewEntity->GetAbsOrigin();
-	}
-	else
-	{
-		eyePos = EyePosition();
-	}
-
-	CFogVolume *pFogVolume = CFogVolume::FindFogVolumeForPosition( eyePos );
-	if ( pFogVolume )
-	{
-		pFogController = pFogVolume->GetFogController();
-		pPostProcessController = pFogVolume->GetPostProcessController();
-		pColorCorrectionEnt = pFogVolume->GetColorCorrectionController();
-
-		if ( !pFogController )
-		{
-			pFogController = FogSystem()->GetMasterFogController();
-		}
-
-		if ( !pPostProcessController )
-		{
-			pPostProcessController = PostProcessSystem()->GetMasterPostProcessController();
-		}
-
-		if ( !pColorCorrectionEnt )
-		{
-			pColorCorrectionEnt = ColorCorrectionSystem()->GetMasterColorCorrection();
-		}
-	}
-	else if ( TheFogVolumes.Count() > 0 )
-	{
-		// If we're not in a fog volume, clear our fog volume, if the map has any.
-		// This will get us back to using the master fog controller.
-		pFogController = FogSystem()->GetMasterFogController();
-		pPostProcessController = PostProcessSystem()->GetMasterPostProcessController();
-		pColorCorrectionEnt = ColorCorrectionSystem()->GetMasterColorCorrection();
-	}
-
-	if ( pFogController && m_Local.m_PlayerFog.m_hCtrl.Get() != pFogController )
-	{
-		m_Local.m_PlayerFog.m_hCtrl.Set( pFogController );
-	}
-
-	if ( pPostProcessController )
-	{
-		m_hPostProcessCtrl.Set( pPostProcessController );
-	}
-
-	if ( pColorCorrectionEnt )
-	{
-		m_hColorCorrectionCtrl.Set( pColorCorrectionEnt );
-	}
 }
 
 //-----------------------------------------------------------------------------
@@ -8935,23 +8849,6 @@ void CBasePlayer::InitFogController( void )
 {
 	// Setup with the default master controller.
 	m_Local.m_PlayerFog.m_hCtrl = FogSystem()->GetMasterFogController();
-}
-
-//-----------------------------------------------------------------------------
-//
-//-----------------------------------------------------------------------------
-void CBasePlayer::InitPostProcessController( void )
-{
-	// Setup with the default master controller.
-	m_hPostProcessCtrl = PostProcessSystem()->GetMasterPostProcessController();
-}
-
-//-----------------------------------------------------------------------------
-//
-//-----------------------------------------------------------------------------
-void CBasePlayer::InitColorCorrectionController( void )
-{
-	m_hColorCorrectionCtrl = ColorCorrectionSystem()->GetMasterColorCorrection();
 }
 
 //-----------------------------------------------------------------------------

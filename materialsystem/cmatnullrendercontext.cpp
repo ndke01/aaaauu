@@ -837,8 +837,6 @@ public:
 
 	void									TextureManagerUpdate( void ) { }
 
-	virtual ColorCorrectionHandle_t FindLookup( const char *pName ) { return 0; }
-
 	int m_WidthBackBuffer, m_HeightBackBuffer;
 };
 

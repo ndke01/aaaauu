@@ -39,8 +39,6 @@ $Project "Server (CStrike)"
 		$File	"team_objectiveresource.h"
 		$File	"team_spawnpoint.cpp"
 		$File	"team_spawnpoint.h"
-		$File    "postprocesscontroller.cpp"
-		$File    "postprocesscontroller.h"
 		$File	"$SRCDIR\game\shared\teamplayroundbased_gamerules.cpp"
 
 		$Folder	"CounterStrike DLL"

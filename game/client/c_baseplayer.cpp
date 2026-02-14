@@ -313,9 +313,6 @@ END_RECV_TABLE()
 
 		RecvPropString( RECVINFO(m_szLastPlaceName) ),
 
-		RecvPropEHandle( RECVINFO( m_hPostProcessCtrl ) ),		// Send to everybody - for spectating
-		RecvPropEHandle( RECVINFO( m_hColorCorrectionCtrl ) ),	// Send to everybody - for spectating
-
 #if defined USES_ECON_ITEMS
 		RecvPropUtlVector( RECVINFO_UTLVECTOR( m_hMyWearables ), MAX_WEARABLES_SENT_FROM_SERVER,	RecvPropEHandle(NULL, 0, 0) ),
 #endif
@@ -1079,9 +1076,6 @@ void C_BasePlayer::PostDataUpdate( DataUpdateType_t updateType )
 	{
 		ResetLatched();
 	}
-
-	m_fLastUpdateServerTime = engine->GetLastTimeStamp();
-	m_nLastUpdateTickBase = m_nTickBase;
 }
 
 //-----------------------------------------------------------------------------
@@ -2781,11 +2775,6 @@ float C_BasePlayer::GetFinalPredictedTime() const
 	return ( m_nFinalPredictedTick * TICK_INTERVAL );
 }
 
-float C_BasePlayer::PredictedServerTime() const
-{
-	return m_fLastUpdateServerTime + ((m_nTickBase - m_nLastUpdateTickBase) * TICK_INTERVAL);
-}
-
 void C_BasePlayer::NotePredictionError( const Vector &vDelta )
 {
 	// don't worry about prediction errors when dead
@@ -3024,22 +3013,6 @@ void C_BasePlayer::UpdateFogBlend( void )
 				
 		}
 	}
-}
-
-//-----------------------------------------------------------------------------
-//
-//-----------------------------------------------------------------------------
-C_PostProcessController* C_BasePlayer::GetActivePostProcessController() const
-{
-	return m_hPostProcessCtrl.Get();
-}
-
-//-----------------------------------------------------------------------------
-//
-//-----------------------------------------------------------------------------
-C_ColorCorrection* C_BasePlayer::GetActiveColorCorrection() const
-{
-	return m_hColorCorrectionCtrl.Get();
 }
 
 //-----------------------------------------------------------------------------

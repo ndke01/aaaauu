@@ -68,8 +68,6 @@ public:
 
 	// FIXME: Move this to a private interface only the material system can see?
 	virtual void GetCurrentColorCorrection( ShaderColorCorrectionInfo_t* pInfo ) = 0;
-
-	virtual ColorCorrectionHandle_t FindLookup( const char *pName ) = 0;
 };
 
 #endif
