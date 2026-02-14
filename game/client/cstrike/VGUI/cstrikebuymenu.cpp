@@ -1037,6 +1037,8 @@ void CCSBuyMenu::ShowPanel( bool bShow )
 	C_CSPlayer* pPlayer = C_CSPlayer::GetLocalCSPlayer();
 	if ( !pPlayer )
 		return;
+        
+    bool bTouchEnable = (cvar->FindVar("touch_disable_on_buymenu")->GetInt() != 0);
 
 	g_bBuyMenuOpen = bShow;
 
@@ -1209,7 +1211,7 @@ void CCSBuyMenu::OnClose()
  	if (bTouchEnable)
  	{
  		engine->ClientCmd_Unrestricted("touch_enable 1\n");
-	}
+	 }
 
 	BaseClass::OnClose();
 }
