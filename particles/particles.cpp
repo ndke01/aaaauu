@@ -2714,8 +2714,12 @@ void CParticleCollection::GetControlPointTransformAtCurrentTime( int nControlPoi
 
 void CParticleCollection::GetControlPointTransformAtCurrentTime( int nControlPoint, VMatrix *pMat )
 {
-	GetControlPointTransformAtCurrentTime( nControlPoint, &pMat->As3x4() );
-	pMat->m[3][0] = pMat->m[3][1] = pMat->m[3][2] = 0.0f; pMat->m[3][3] = 1.0f;
+    GetControlPointTransformAtCurrentTime( nControlPoint, reinterpret_cast<matrix3x4_t*>(pMat) );
+    
+    pMat->m[3][0] = 0.0f; 
+    pMat->m[3][1] = 0.0f; 
+    pMat->m[3][2] = 0.0f; 
+    pMat->m[3][3] = 1.0f;
 }
 
 void CParticleCollection::GetControlPointOrientationAtTime( int nControlPoint, float flTime, Vector *pForward, Vector *pRight, Vector *pUp )
@@ -2742,8 +2746,8 @@ void CParticleCollection::GetControlPointTransformAtTime( int nControlPoint, flo
 
 void CParticleCollection::GetControlPointTransformAtTime( int nControlPoint, float flTime, VMatrix *pMat )
 {
-	GetControlPointTransformAtTime( nControlPoint, flTime, &pMat->As3x4() );
-	pMat->m[3][0] = pMat->m[3][1] = pMat->m[3][2] = 0.0f; pMat->m[3][3] = 1.0f;
+    GetControlPointTransformAtTime( nControlPoint, flTime, &pMat->As3x4() ); 
+    pMat->m[3][0] = 0.0f; pMat->m[3][1] = 0.0f; pMat->m[3][2] = 0.0f; pMat->m[3][3] = 1.0f;
 }
 
 void CParticleCollection::GetControlPointTransformAtTime( int nControlPoint, float flTime, CParticleSIMDTransformation *pXForm )
