@@ -93,7 +93,7 @@ void CParticleOperatorInstance::InitScalarAttributeRandomRangeExpBlock(
 	ReleaseSIMDRandContext( nRandContext );
 }
 
-void CParticleOperatorInstance::AddScalarAttributeRandomRangeBlock( 
+void CParticleOperatorInstance::AddScalarAttributeRandomRangeExpBlock( 
 	int nAttributeId, float fMin, float fMax, float fExp,
 	CParticleCollection *pParticles, int nStartBlock, int nBlockCount, bool bRandomlyInvert ) const
 {
@@ -361,7 +361,7 @@ void C_INIT_CreateOnModel::InitNewParticlesScalar(
 	CParticleCollection *pParticles, int start_p,
 	int nParticleCount, int nAttributeWriteMask, void *pContext ) const
 {
-	pParticles->UpdateHitBoxInfo( m_nControlPointNumber );
+	pParticles->UpdateHitBoxInfo( m_nControlPointNumber, NULL );
 	while( nParticleCount )
 	{
 		Vector vecPnts[100];								// minimize stack usage
@@ -606,7 +606,7 @@ void C_INIT_CreateWithinSphere::InitNewParticlesScalar(
 			if (
 				( m_nCreateInModel == 0 ) || 
 				(g_pParticleSystemMgr->Query()->MovePointInsideControllingObject( 
-					pParticles, pParticles->m_ControlPoints[nCurrentControlPoint].m_pObject, &randpos ) ) )
+					pParticles, pParticles->GetControlPointObject, &randpos ) ) )
 				break;
 		}
 		
@@ -627,13 +627,13 @@ void C_INIT_CreateWithinSphere::InitNewParticlesScalar(
 			}
 			poffset -=
 				pParticles->RandomFloat( m_LocalCoordinateSystemSpeedMin.x, m_LocalCoordinateSystemSpeedMax.x )*
-				pParticles->m_ControlPoints[ nCurrentControlPoint ].m_ForwardVector;
+				pParticles->GetControlPointForwardVector(n)
 			poffset -=
 				pParticles->RandomFloat( m_LocalCoordinateSystemSpeedMin.y, m_LocalCoordinateSystemSpeedMax.y )*
-				pParticles->m_ControlPoints[ nCurrentControlPoint ].m_RightVector;
+				pParticles->GetControlPointRightVector(n)
 			poffset -=
 				pParticles->RandomFloat( m_LocalCoordinateSystemSpeedMin.z, m_LocalCoordinateSystemSpeedMax.z )*
-				pParticles->m_ControlPoints[ nCurrentControlPoint ].m_UpVector;
+				pParticles->GetControlPointUpVector
 
 			poffset *= pParticles->m_flPreviousDt;
 			randpos += poffset;
@@ -668,7 +668,7 @@ void C_INIT_CreateWithinSphere::InitNewParticlesBlock( CParticleCollection *pPar
 		FourVectors v4PrevControlPointPosition;
 		v4PrevControlPointPosition.DuplicateVector( pParticles->m_ControlPoints[m_nControlPointNumber].m_PrevPosition );
 		FourVectors v4ControlPointDelta;
-		v4ControlPointDelta.DuplicateVector( pParticles->m_ControlPoints[m_nControlPointNumber].m_Position );
+		v4ControlPointDelta.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nControlPointNumber ) );
 		v4ControlPointDelta -= v4PrevControlPointPosition;
 
 		float flOODT = ( pParticles->m_flDt > 0.0 ) ? ( 1.0 / pParticles->m_flDt ) : 0.0;
