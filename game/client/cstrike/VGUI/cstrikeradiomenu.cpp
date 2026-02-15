@@ -36,10 +36,12 @@ CCSRadioMenu::CCSRadioMenu( IViewPort* pViewPort ): Frame( NULL, GetName() )
 
 	// initialize elements
 	m_pRadioList = new SectionedListPanel( this, "RadioList" );
+    m_pRadioList->AddActionSignalTarget( this );
 
 	LoadControlSettings( "Resource/UI/RadioMenu.res" );
 
 	LoadRadioCommands();
+    InvalidateLayout();
 }
 
 void CCSRadioMenu::ShowPanel( bool bShow )
