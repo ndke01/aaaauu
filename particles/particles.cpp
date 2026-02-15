@@ -1119,7 +1119,7 @@ void CParticleCollection::Init( CParticleSystemDefinition *pDef, float flDelay, 
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_ALPHA2, 1.0f );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_PITCH, 0.0f );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_NORMAL, 
-		pDef->m_vConstantNormal.x, pDef->m_vConstantNormal.y, pDef->m_vConstantNormal.z );
+		pDef->m_ConstantNormal.x, pDef->m_ConstantNormal.y, pDef->m_ConstantNormal.z );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_GLOW_RGB, 1.0f, 1.0f, 1.0f );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_GLOW_ALPHA, 1.0f );
 
@@ -2734,14 +2734,10 @@ void CParticleCollection::GetControlPointOrientationAtTime( int nControlPoint, f
 
 void CParticleCollection::GetControlPointTransformAtTime( int nControlPoint, float flTime, matrix3x4_t *pMat )
 {
-	Assert( m_pDef->ReadsControlPoint( nControlPoint ) );
-	Vector vecControlPoint;
-	GetControlPointAtTime( nControlPoint, flTime, &vecControlPoint );
-
-	// FIXME: Use quaternion lerp to get control point transform at time
-	Vector left;
-	VectorMultiply( ControlPoint(nControlPoint).m_RightVector, -1.0f, left );
-	pMat->Init( ControlPoint( nControlPoint ).m_ForwardVector, left, ControlPoint( nControlPoint ).m_UpVector, vecControlPoint );
+    CParticleSIMDTransformation xForm;
+    GetControlPointTransformAtTime( nControlPoint, flTime, &xForm );
+    
+    GetControlPointTransformAtTime( nControlPoint, flTime, reinterpret_cast<CParticleSIMDTransformation*>(pMat) );
 }
 
 void CParticleCollection::GetControlPointTransformAtTime( int nControlPoint, float flTime, VMatrix *pMat )
