@@ -19,6 +19,9 @@
 splinerope_vsxx.fxc
 splinerope_ps2x.fxc
 fade_blur_ps2x.fxc
+clearalpha_ps2x.fxc
+depth_of_field_ps20b.fxc
+depth_of_field_vs20.fxc
 
 //AccumBuff4Sample_ps2x.fxc
 //accumbuff5sample_ps2x.fxc
@@ -91,15 +94,16 @@ BlurFilter_vs20.fxc
 //depthtodestalpha_vs20.fxc
 //depthtodestalpha_ps20b.fxc
 //Downsample_nohdr_ps11.psh
-//Downsample_nohdr_ps2x.fxc
-//Downsample_ps2x.fxc
+Downsample_nohdr_ps2x.fxc
+Downsample_ps2x.fxc
 //Downsample_vs11.fxc
-//Downsample_vs20.fxc
+Downsample_vs20.fxc
 //emissive_scroll_blended_pass_dx8_ps11.psh
 //emissive_scroll_blended_pass_dx8_vs11.vsh
 //emissive_scroll_blended_pass_ps2x.fxc
 //emissive_scroll_blended_pass_vs20.fxc
-//Engine_Post_ps2x.fxc
+Engine_Post_ps2x.fxc
+engine_post_vs20.fxc
 //example_model_ps20b.fxc
 //example_model_vs20.fxc
 //eye_refract_ps2x.fxc
@@ -209,8 +213,8 @@ luminance_compare_ps2x.fxc
 //modulate_ps2x.fxc
 //MonitorScreen.psh
 //monitorscreen_ps2x.fxc
-//motion_blur_vs20.fxc
-//motion_blur_ps2x.fxc
+motion_blur_vs20.fxc
+motion_blur_ps2x.fxc
 //overlay_fit_ps11.psh
 //overlay_fit_vs11.vsh
 //particlesphere_ps11.fxc
@@ -245,9 +249,9 @@ luminance_compare_ps2x.fxc
 //sample4x4delog_ps2x.fxc
 //sample4x4log_ps2x.fxc
 //sample4x4maxmin_ps2x.fxc
-//ScreenSpaceEffect.vsh
+ScreenSpaceEffect.vsh
 //screenspaceeffect_vs11.fxc
-//screenspaceeffect_vs20.fxc
+screenspaceeffect_vs20.fxc
 //sfm_combine_vs20.fxc
 //sfm_integercombine_ps2x.fxc
 //Shadow.psh

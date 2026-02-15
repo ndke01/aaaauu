@@ -1031,13 +1031,16 @@ CCSBuyMenu::~CCSBuyMenu()
 	m_kvBuyMenuConfig->deleteThis();
 }
 
+bool g_bBuyMenuOpen = false;
 void CCSBuyMenu::ShowPanel( bool bShow )
 {
 	C_CSPlayer* pPlayer = C_CSPlayer::GetLocalCSPlayer();
 	if ( !pPlayer )
 		return;
+        
+    bool bTouchEnable = (cvar->FindVar("touch_disable_on_buymenu")->GetInt() != 0);
 
-	bool bTouchEnable = (cvar->FindVar("touch_disable_on_buymenu")->GetInt() != 0);
+	g_bBuyMenuOpen = bShow;
 
 	if ( bShow )
 	{
@@ -1193,21 +1196,6 @@ void CCSBuyMenu::Update()
 	}
 }
 
-extern ConVar mat_blur_strength;
-extern ConVar mat_blur_desaturate;
-void CCSBuyMenu::PaintBackground()
-{
-	if ( engine->GetDXSupportLevel() < 90 )
-		BaseClass::PaintBackground();
-	else
-	{
-		// do the blur here instead of clientmode because it needs to render over VGUI elements
-		int x, y, w, h;
-		GetBounds( x, y, w, h );
-		DoBlurFade( mat_blur_strength.GetFloat(), mat_blur_desaturate.GetFloat(), x, y, w, h );
-	}
-}
-
 void CCSBuyMenu::OnClose()
 {
 	engine->ClientCmd_Unrestricted( "gameui_allowescapetoshow\n" );
@@ -1223,7 +1211,7 @@ void CCSBuyMenu::OnClose()
  	if (bTouchEnable)
  	{
  		engine->ClientCmd_Unrestricted("touch_enable 1\n");
-	}
+	 }
 
 	BaseClass::OnClose();
 }
