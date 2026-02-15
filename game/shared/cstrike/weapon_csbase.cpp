@@ -1020,21 +1020,19 @@ void CWeaponCSBase::Precache( void )
 		PrecacheModel( GetCSWpnData().m_szStatTrakModel );
 
 	if ( GetCSWpnData().m_szEjectBrassEffect[0] != 0 )
-		PrecacheEffect( GetCSWpnData().m_szEjectBrassEffect );
+		PrecacheParticleSystem( GetCSWpnData().m_szEjectBrassEffect );
 	
 	if ( GetCSWpnData().m_szMuzzleFlash1stPerson[0] != 0 )
-		PrecacheEffect( GetCSWpnData().m_szMuzzleFlash1stPerson );
+		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash1stPerson );
 	if ( GetCSWpnData().m_szMuzzleFlash1stPersonAlt[0] != 0 )
-		PrecacheEffect( GetCSWpnData().m_szMuzzleFlash1stPersonAlt );
+		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash1stPersonAlt );
 	if ( GetCSWpnData().m_szMuzzleFlash3rdPerson[0] != 0 )
-		PrecacheEffect( GetCSWpnData().m_szMuzzleFlash3rdPerson );
+		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash3rdPerson );
 	if ( GetCSWpnData().m_szMuzzleFlash3rdPersonAlt[0] != 0 )
-		PrecacheEffect( GetCSWpnData().m_szMuzzleFlash3rdPersonAlt );
+		PrecacheParticleSystem( GetCSWpnData().m_szMuzzleFlash3rdPersonAlt );
 
 	if ( GetCSWpnData().m_szHeatEffect[0] != 0 )
-		PrecacheEffect( GetCSWpnData().m_szHeatEffect );
-
-	PrecacheEffect( "gunshotsplash" );
+		PrecacheParticleSystem( GetCSWpnData().m_szHeatEffect );
 
 	PrecacheScriptSound( "Default.ClipEmpty_Pistol" );
 	PrecacheScriptSound( "Default.ClipEmpty_Rifle" );

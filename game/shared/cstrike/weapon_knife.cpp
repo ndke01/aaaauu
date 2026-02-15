@@ -107,7 +107,6 @@ void CKnife::Precache()
 	PrecacheScriptSound( "Weapon_Knife.Slash" );
 	PrecacheScriptSound( "Weapon_Knife.Stab" );
 	PrecacheScriptSound( "Weapon_Knife.Hit" );
-	PrecacheEffect( "KnifeSlash" );
 }
 
 void CKnife::Spawn()
@@ -413,7 +412,7 @@ bool CKnife::SwingOrStab( CSWeaponMode weaponMode )
 
 		data.m_vAngles = pPlayer->GetAbsAngles();
 		data.m_fFlags = 0x1;	//IMPACT_NODECAL;
-		DispatchEffect( filter, 0.0, "KnifeSlash", data );
+		te->DispatchEffect( filter, 0.0, data.m_vOrigin, "KnifeSlash", data );
 	}
 	else
 	{

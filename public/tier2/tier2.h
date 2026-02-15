@@ -29,7 +29,6 @@ class INetworkSystem;
 class IP4;
 class IMdlLib;
 class IQueuedLoader;
-class IPrecacheSystem;
 
 
 //-----------------------------------------------------------------------------
@@ -50,7 +49,6 @@ extern IColorCorrectionSystem *colorcorrection;
 extern IP4 *p4;
 extern IMdlLib *mdllib;
 extern IQueuedLoader *g_pQueuedLoader;
-extern IPrecacheSystem *g_pPrecacheSystem;
 
 
 //-----------------------------------------------------------------------------

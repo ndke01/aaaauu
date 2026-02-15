@@ -243,9 +243,6 @@ void CBreakableSurface::Precache(void)
 		PrecacheMaterial( "models/brokenglass/glassbroken_03d" );
 	}
 
-	PrecacheEffect( "GlassImpact" );
-	PrecacheEffect( "Impact" );
-
 	BaseClass::Precache();
 }
 
@@ -422,7 +419,7 @@ void CBreakableSurface::TraceAttack( const CTakeDamageInfo &info, const Vector &
 			// client cannot trace against triggers
 			filter.SetIgnorePredictionCull( true );
 
-			DispatchEffect( filter, 0.0, "GlassImpact", data );
+			te->DispatchEffect( filter, 0.0, data.m_vOrigin, "GlassImpact", data );
 		}
 
 		if (m_nSurfaceType == SHATTERSURFACE_GLASS)

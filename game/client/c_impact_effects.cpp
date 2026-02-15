@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
 //
@@ -7,6 +7,7 @@
 #include "cbase.h"
 #include "fx.h"
 #include "fx_sparks.h"
+#include "clienteffectprecachesystem.h"
 #include "particle_simple3d.h"
 #include "decals.h"
 #include "engine/IEngineSound.h"
@@ -22,18 +23,18 @@
 #include "tier0/memdbgon.h"
 
 //Precahce the effects
-PRECACHE_REGISTER_BEGIN( GLOBAL, PrecacheEffectImpacts )
-PRECACHE( MATERIAL, "effects/fleck_cement1" )
-PRECACHE( MATERIAL, "effects/fleck_cement2" )
-PRECACHE( MATERIAL, "effects/fleck_antlion1" )
-PRECACHE( MATERIAL, "effects/fleck_antlion2" )
-PRECACHE( MATERIAL, "effects/fleck_wood1" )
-PRECACHE( MATERIAL, "effects/fleck_wood2" )
-PRECACHE( MATERIAL, "effects/blood" )
-PRECACHE( MATERIAL, "effects/blood2" )
-PRECACHE( MATERIAL, "sprites/bloodspray" )
-PRECACHE( MATERIAL, "particle/particle_noisesphere" )
-PRECACHE_REGISTER_END()
+CLIENTEFFECT_REGISTER_BEGIN( PrecacheEffectImpacts )
+CLIENTEFFECT_MATERIAL( "effects/fleck_cement1" )
+CLIENTEFFECT_MATERIAL( "effects/fleck_cement2" )
+CLIENTEFFECT_MATERIAL( "effects/fleck_antlion1" )
+CLIENTEFFECT_MATERIAL( "effects/fleck_antlion2" )
+CLIENTEFFECT_MATERIAL( "effects/fleck_wood1" )
+CLIENTEFFECT_MATERIAL( "effects/fleck_wood2" )
+CLIENTEFFECT_MATERIAL( "effects/blood" )
+CLIENTEFFECT_MATERIAL( "effects/blood2" )
+CLIENTEFFECT_MATERIAL( "sprites/bloodspray" )
+CLIENTEFFECT_MATERIAL( "particle/particle_noisesphere" )
+CLIENTEFFECT_REGISTER_END()
 
 // Cached handles to commonly used materials
 PMaterialHandle g_Mat_Fleck_Wood[2] = { NULL, NULL };
@@ -49,45 +50,41 @@ PMaterialHandle g_Mat_Combine_Muzzleflash[3] = { NULL, NULL, NULL };
 static ConVar fx_drawimpactdebris( "fx_drawimpactdebris", "1", FCVAR_DEVELOPMENTONLY, "Draw impact debris effects." );
 static ConVar fx_drawimpactdust( "fx_drawimpactdust", "1", FCVAR_DEVELOPMENTONLY, "Draw impact dust effects." );
 
-PRECACHE_REGISTER_BEGIN( GLOBAL, FX_CacheMaterialHandles )
+void FX_CacheMaterialHandles( void )
+{
+	g_Mat_Fleck_Wood[0] = ParticleMgr()->GetPMaterial( "effects/fleck_wood1" );
+	g_Mat_Fleck_Wood[1] = ParticleMgr()->GetPMaterial( "effects/fleck_wood2" );
 
-#ifndef DOTA_DLL
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_wood1", g_Mat_Fleck_Wood[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_wood2", g_Mat_Fleck_Wood[1] )
+	g_Mat_Fleck_Cement[0] = ParticleMgr()->GetPMaterial( "effects/fleck_cement1");
+	g_Mat_Fleck_Cement[1] = ParticleMgr()->GetPMaterial( "effects/fleck_cement2" );
 
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_cement1", g_Mat_Fleck_Cement[0])
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_cement2", g_Mat_Fleck_Cement[1] )
+	g_Mat_Fleck_Antlion[0] = ParticleMgr()->GetPMaterial( "effects/fleck_antlion1" );
+	g_Mat_Fleck_Antlion[1] = ParticleMgr()->GetPMaterial( "effects/fleck_antlion2" );
 
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_antlion1", g_Mat_Fleck_Antlion[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_antlion2", g_Mat_Fleck_Antlion[1] )
+	g_Mat_Fleck_Glass[0] = ParticleMgr()->GetPMaterial( "effects/fleck_glass1" );
+	g_Mat_Fleck_Glass[1] = ParticleMgr()->GetPMaterial( "effects/fleck_glass2" );
 
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_glass1", g_Mat_Fleck_Glass[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_glass2", g_Mat_Fleck_Glass[1] )
+	g_Mat_Fleck_Tile[0] = ParticleMgr()->GetPMaterial( "effects/fleck_tile1" );
+	g_Mat_Fleck_Tile[1] = ParticleMgr()->GetPMaterial( "effects/fleck_tile2" );
 
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_tile1", g_Mat_Fleck_Tile[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/fleck_tile2", g_Mat_Fleck_Tile[1] )
+	g_Mat_DustPuff[0] = ParticleMgr()->GetPMaterial( "particle/particle_smokegrenade" );
+	g_Mat_DustPuff[1] = ParticleMgr()->GetPMaterial( "particle/particle_noisesphere" );
 
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "particle/particle_smokegrenade", g_Mat_DustPuff[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "particle/particle_noisesphere", g_Mat_DustPuff[1] )
-
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/blood", g_Mat_BloodPuff[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/blood2", g_Mat_BloodPuff[1] )
+	g_Mat_BloodPuff[0] = ParticleMgr()->GetPMaterial( "effects/blood" );
+	g_Mat_BloodPuff[1] = ParticleMgr()->GetPMaterial( "effects/blood2" );
 	
 #ifndef TF_CLIENT_DLL
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/muzzleflash1", g_Mat_SMG_Muzzleflash[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/muzzleflash2", g_Mat_SMG_Muzzleflash[1] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/muzzleflash3", g_Mat_SMG_Muzzleflash[2] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/muzzleflash4", g_Mat_SMG_Muzzleflash[3] )
-#if !defined( CSTRIKE_DLL )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/combinemuzzle1", g_Mat_Combine_Muzzleflash[0] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/combinemuzzle2", g_Mat_Combine_Muzzleflash[1] )
-	PRECACHE_INDEX( PARTICLE_MATERIAL, "effects/strider_muzzle", g_Mat_Combine_Muzzleflash[2] )
+	g_Mat_SMG_Muzzleflash[0] = ParticleMgr()->GetPMaterial( "effects/muzzleflash1" );
+	g_Mat_SMG_Muzzleflash[1] = ParticleMgr()->GetPMaterial( "effects/muzzleflash2" );
+	g_Mat_SMG_Muzzleflash[2] = ParticleMgr()->GetPMaterial( "effects/muzzleflash3" );
+	g_Mat_SMG_Muzzleflash[3] = ParticleMgr()->GetPMaterial( "effects/muzzleflash4" );
+#ifndef CSTRIKE_DLL
+	g_Mat_Combine_Muzzleflash[0] = ParticleMgr()->GetPMaterial( "effects/combinemuzzle1" );
+	g_Mat_Combine_Muzzleflash[1] = ParticleMgr()->GetPMaterial( "effects/combinemuzzle2" );
+	g_Mat_Combine_Muzzleflash[2] = ParticleMgr()->GetPMaterial( "effects/strider_muzzle" );
 #endif
 #endif
-
-#endif
-
-PRECACHE_REGISTER_END()
+}
 
 extern PMaterialHandle g_Material_Spark;
 
@@ -152,6 +149,8 @@ void GetColorForSurface( trace_t *trace, Vector *color )
 #define	FLECK_DAMPEN		0.3f
 #define	FLECK_ANGULAR_SPRAY	0.6f
 
+#ifndef _XBOX
+
 //
 // PC ONLY!
 //
@@ -189,7 +188,8 @@ static void CreateFleckParticles( const Vector& origin, const Vector &color, tra
 
 	float	colorRamp;
 
-	int	numFlecks = random->RandomInt( 4, 16 ) * iScale;
+	float fScale = g_pParticleSystemMgr->ParticleThrottleScaling() * (float)iScale;
+	int	numFlecks = (int)( 0.5f + fScale * (float)( random->RandomInt( 4, 16 ) ) );
 
 	FleckParticle	*pFleckParticle;
 
@@ -224,6 +224,8 @@ static void CreateFleckParticles( const Vector& origin, const Vector &color, tra
 	}
 }
 
+#endif // _XBOX
+
 //-----------------------------------------------------------------------------
 // Purpose: Debris flecks caused by impacts
 // Input  : origin - start
@@ -237,6 +239,112 @@ void FX_DebrisFlecks( const Vector& origin, trace_t *tr, char materialType, int 
 
 	if ( !fx_drawimpactdebris.GetBool() )
 		return;
+
+#ifdef _XBOX
+
+	//
+	// XBox version
+	//
+
+	Vector	offset;
+	float	spread = 0.2f;
+
+	CSmartPtr<CDustParticle> pSimple = CDustParticle::Create( "dust" );
+	pSimple->SetSortOrigin( origin );
+	
+	// Lock the bbox
+	pSimple->GetBinding().SetBBox( origin - ( Vector( 16, 16, 16 ) * iScale ), origin + ( Vector( 16, 16, 16 ) * iScale ) );
+
+	// Get the color of the surface we've impacted
+	Vector	color;
+	float	colorRamp;
+	GetColorForSurface( tr, &color );
+
+	int i;
+	SimpleParticle	*pParticle;
+	for ( i = 0; i < 4; i++ )
+	{
+		if ( i == 3 )
+		{
+			pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_Mat_BloodPuff[0], origin );
+		}
+		else
+		{
+			pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_Mat_DustPuff[0], origin );
+		}
+
+		if ( pParticle != NULL )
+		{
+			pParticle->m_flLifetime = 0.0f;
+			pParticle->m_flDieTime	= random->RandomFloat( 0.5f, 1.0f );
+
+			pParticle->m_vecVelocity.Random( -spread, spread );
+			pParticle->m_vecVelocity += ( tr->plane.normal * random->RandomFloat( 1.0f, 6.0f ) );
+
+			VectorNormalize( pParticle->m_vecVelocity );
+
+			float	fForce = random->RandomFloat( 250, 500 ) * i * 0.5f;
+
+			// scaled
+			pParticle->m_vecVelocity *= fForce * iScale;
+
+			// Ramp the color
+			colorRamp = random->RandomFloat( 0.5f, 1.25f );
+			pParticle->m_uchColor[0]	= MIN( 1.0f, color[0] * colorRamp ) * 255.0f;
+			pParticle->m_uchColor[1]	= MIN( 1.0f, color[1] * colorRamp ) * 255.0f;
+			pParticle->m_uchColor[2]	= MIN( 1.0f, color[2] * colorRamp ) * 255.0f;
+
+			// scaled
+			pParticle->m_uchStartSize	= (iScale*0.5f) * random->RandomInt( 3, 4 ) * (i+1);
+
+			// scaled
+			pParticle->m_uchEndSize		= (iScale*0.5f) * pParticle->m_uchStartSize * 4;
+
+			pParticle->m_uchStartAlpha	= random->RandomInt( 200, 255 );
+			pParticle->m_uchEndAlpha	= 0;
+
+			pParticle->m_flRoll			= random->RandomInt( 0, 360 );
+			pParticle->m_flRollDelta	= random->RandomFloat( -1.0f, 1.0f );
+		}
+	}			
+
+	// Covers the impact spot with flecks
+	pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_DustPuff2, origin );
+
+	if ( pParticle != NULL )
+	{
+		offset = origin;
+		offset[0] += random->RandomFloat( -8.0f, 8.0f );
+		offset[1] += random->RandomFloat( -8.0f, 8.0f );
+
+		pParticle->m_flLifetime = 0.0f;
+		pParticle->m_flDieTime	= random->RandomFloat( 0.5f, 1.0f );
+
+		spread = 1.0f;
+
+		pParticle->m_vecVelocity.Init();
+
+		colorRamp = random->RandomFloat( 0.5f, 1.25f );
+
+		pParticle->m_uchColor[0]	= MIN( 1.0f, color[0] * colorRamp ) * 255.0f;
+		pParticle->m_uchColor[1]	= MIN( 1.0f, color[1] * colorRamp ) * 255.0f;
+		pParticle->m_uchColor[2]	= MIN( 1.0f, color[2] * colorRamp ) * 255.0f;
+
+		pParticle->m_uchStartSize	= random->RandomInt( 4, 8 );
+		pParticle->m_uchEndSize		= pParticle->m_uchStartSize * 4;
+
+		pParticle->m_uchStartAlpha	= random->RandomInt( 64, 128 );
+		pParticle->m_uchEndAlpha	= 0;
+
+		pParticle->m_flRoll			= random->RandomInt( 0, 360 );
+		pParticle->m_flRollDelta	= random->RandomFloat( -0.1f, 0.1f );
+	}
+
+#else
+
+	//
+	// PC version
+	//
 
 	Vector	color;
 	GetColorForSurface( tr, &color );
@@ -353,6 +461,8 @@ void FX_DebrisFlecks( const Vector& origin, trace_t *tr, char materialType, int 
 	newParticle.m_uchColor[2] = MIN( 1.0f, color[2]*colorRamp )*255.0f;
 
 	AddSimpleParticle( &newParticle, g_Mat_DustPuff[0] );
+
+#endif
 }
 
 #define	GLASS_SHARD_MIN_LIFE	2.5f
@@ -366,13 +476,9 @@ void FX_DebrisFlecks( const Vector& origin, trace_t *tr, char materialType, int 
 //-----------------------------------------------------------------------------
 // Purpose: 
 //-----------------------------------------------------------------------------
-void GlassImpactCallback( const CEffectData &data )
+void FX_GlassImpact( const Vector &pos, const Vector &normal )
 {
-	VPROF_BUDGET( "GlassImpactCallback", VPROF_BUDGETGROUP_PARTICLE_RENDERING );
-
-	Vector pos = data.m_vOrigin;
-	Vector normal = data.m_vNormal;
-
+	VPROF_BUDGET( "FX_GlassImpact", VPROF_BUDGETGROUP_PARTICLE_RENDERING );
 	CSmartPtr<CSimple3DEmitter> pGlassEmitter = CSimple3DEmitter::Create( "FX_GlassImpact" );
 	pGlassEmitter->SetSortOrigin( pos );
 
@@ -395,7 +501,7 @@ void GlassImpactCallback( const CEffectData &data )
 	for ( int i = 0; i < numShards; i++ )
 	{
 		Particle3D *pParticle;
-
+		
 		pParticle = (Particle3D *) pGlassEmitter->AddParticle( sizeof(Particle3D), g_Mat_Fleck_Glass[random->RandomInt(0,1)], pos );
 
 		if ( pParticle )
@@ -441,7 +547,7 @@ void GlassImpactCallback( const CEffectData &data )
 
 		newParticle.m_flLifetime= 0.0f;
 		newParticle.m_flDieTime	= random->RandomFloat( 0.1f, 0.25f );
-
+		
 		dir[0] = normal[0] + random->RandomFloat( -0.8f, 0.8f );
 		dir[1] = normal[1] + random->RandomFloat( -0.8f, 0.8f );
 		dir[2] = normal[2] + random->RandomFloat( -0.8f, 0.8f );
@@ -454,7 +560,7 @@ void GlassImpactCallback( const CEffectData &data )
 
 		newParticle.m_uchStartAlpha	= random->RandomInt( 128, 255 );
 		newParticle.m_uchEndAlpha	= 0;
-
+		
 		newParticle.m_flRoll		= random->RandomFloat( 0, 360 );
 		newParticle.m_flRollDelta	= random->RandomFloat( -1, 1 );
 
@@ -487,7 +593,7 @@ void GlassImpactCallback( const CEffectData &data )
 
 	newParticle.m_uchStartAlpha	= random->RandomInt( 32, 64 );
 	newParticle.m_uchEndAlpha	= 0;
-
+	
 	newParticle.m_flRoll			= random->RandomFloat( 0, 360 );
 	newParticle.m_flRollDelta	= random->RandomFloat( -2, 2 );
 
@@ -500,8 +606,12 @@ void GlassImpactCallback( const CEffectData &data )
 	AddSimpleParticle( &newParticle, g_Mat_DustPuff[0] );
 }
 
-DECLARE_CLIENT_EFFECT( GlassImpact, GlassImpactCallback )
+void GlassImpactCallback( const CEffectData &data )
+{
+	FX_GlassImpact( data.m_vOrigin, data.m_vNormal );
+}
 
+DECLARE_CLIENT_EFFECT( "GlassImpact", GlassImpactCallback );
 
 //-----------------------------------------------------------------------------
 // Purpose: 
@@ -510,9 +620,9 @@ DECLARE_CLIENT_EFFECT( GlassImpact, GlassImpactCallback )
 //-----------------------------------------------------------------------------
 void FX_AntlionImpact( const Vector &pos, trace_t *trace )
 {
-#if defined( _GAMECONSOLE )
+#if defined( _X360 )
 	return;
-#endif // _GAMECONSOLE
+#endif // _X360
 
 	VPROF_BUDGET( "FX_AntlionImpact", VPROF_BUDGETGROUP_PARTICLE_RENDERING );
 
@@ -645,10 +755,15 @@ void FX_AntlionImpact( const Vector &pos, trace_t *trace )
 // Input  : &pos - 
 //			&dir - 
 //-----------------------------------------------------------------------------
+#if defined( _XBOX )
+#define NUM_BUG_BLOOD	16
+#define NUM_BUG_BLOOD2	8
+#define NUM_BUG_SPLATS	8
+#else
 #define NUM_BUG_BLOOD	32
 #define NUM_BUG_BLOOD2	16
 #define NUM_BUG_SPLATS	16
-
+#endif
 void FX_BugBlood( Vector &pos, Vector &dir, Vector &vWorldMins, Vector &vWorldMaxs )
 {
 	VPROF_BUDGET( "FX_BugBlood", VPROF_BUDGETGROUP_PARTICLE_RENDERING );
@@ -847,7 +962,114 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, int iScale )
 	if ( !fx_drawimpactdust.GetBool() )
 		return;
 
+#ifdef _XBOX
+
+	//
+	// XBox version
+	//
+
+	VPROF_BUDGET( "FX_DustImpact", VPROF_BUDGETGROUP_PARTICLE_RENDERING );
+	Vector	offset;
+	float	spread = 0.2f;
+
+	CSmartPtr<CDustParticle> pSimple = CDustParticle::Create( "dust" );
+	pSimple->SetSortOrigin( origin );
+	pSimple->GetBinding().SetBBox( origin - ( Vector( 32, 32, 32 ) * iScale ), origin + ( Vector( 32, 32, 32 ) * iScale ) );
+
+	Vector	color;
+	float	colorRamp;
+	GetColorForSurface( tr, &color );
+
+	int i;
+	SimpleParticle *pParticle;
+	for ( i = 0; i < 4; i++ )
+	{
+		// Last puff is gritty (hides end)
+		if ( i == 3 )
+		{
+			pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_Mat_BloodPuff[0], origin );
+		}
+		else
+		{
+			pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_Mat_DustPuff[0], origin );
+		}
+
+		if ( pParticle != NULL )
+		{
+			pParticle->m_flLifetime = 0.0f;
+
+			pParticle->m_vecVelocity.Random( -spread, spread );
+			pParticle->m_vecVelocity += ( tr->plane.normal * random->RandomFloat( 1.0f, 6.0f ) );
+
+			VectorNormalize( pParticle->m_vecVelocity );
+
+			float	fForce = random->RandomFloat( 250, 500 ) * i;
+
+			// scaled
+			pParticle->m_vecVelocity *= fForce * iScale;
+
+			colorRamp = random->RandomFloat( 0.75f, 1.25f );
+
+			pParticle->m_uchColor[0]	= MIN( 1.0f, color[0] * colorRamp ) * 255.0f;
+			pParticle->m_uchColor[1]	= MIN( 1.0f, color[1] * colorRamp ) * 255.0f;
+			pParticle->m_uchColor[2]	= MIN( 1.0f, color[2] * colorRamp ) * 255.0f;
+
+			// scaled
+			pParticle->m_uchStartSize	= iScale * random->RandomInt( 3, 4 ) * (i+1);
+
+			// scaled
+			pParticle->m_uchEndSize		= iScale * pParticle->m_uchStartSize * 4;
+
+			pParticle->m_uchStartAlpha	= random->RandomInt( 32, 255 );
+			pParticle->m_uchEndAlpha	= 0;
+
+			pParticle->m_flRoll			= random->RandomInt( 0, 360 );
+
+			if ( i == 3 )
+			{
+				pParticle->m_flRollDelta = random->RandomFloat( -0.1f, 0.1f );
+				pParticle->m_flDieTime	= 0.5f;
+			}
+			else
+			{
+				pParticle->m_flRollDelta = random->RandomFloat( -8.0f, 8.0f );
+				pParticle->m_flDieTime	= random->RandomFloat( 0.5f, 1.0f );
+			}
+		}
+	}			
+
+	//Impact hit
+	pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_DustPuff, origin );
+
+	if ( pParticle != NULL )
+	{
+		offset = origin;
+		offset[0] += random->RandomFloat( -8.0f, 8.0f );
+		offset[1] += random->RandomFloat( -8.0f, 8.0f );
+
+		pParticle->m_flLifetime = 0.0f;
+		pParticle->m_flDieTime	= random->RandomFloat( 0.5f, 1.0f );
+
+		pParticle->m_vecVelocity.Init();
+
+		colorRamp = random->RandomFloat( 0.75f, 1.25f );
+		pParticle->m_uchColor[0]	= MIN( 1.0f, color[0] * colorRamp ) * 255.0f;
+		pParticle->m_uchColor[1]	= MIN( 1.0f, color[1] * colorRamp ) * 255.0f;
+		pParticle->m_uchColor[2]	= MIN( 1.0f, color[2] * colorRamp ) * 255.0f;
+
+		pParticle->m_uchStartSize	= random->RandomInt( 4, 8 );
+		pParticle->m_uchEndSize		= pParticle->m_uchStartSize * 4;
+
+		pParticle->m_uchStartAlpha	= random->RandomInt( 32, 64 );
+		pParticle->m_uchEndAlpha	= 0;
+
+		pParticle->m_flRoll			= random->RandomInt( 0, 360 );
+		pParticle->m_flRollDelta	= random->RandomFloat( -1.0f, 1.0f );
+	}
+
+#else
 	FX_DustImpact( origin, tr, (float)iScale );
+#endif // _XBOX
 }
 
 void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
@@ -863,6 +1085,12 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 	CSmartPtr<CDustParticle> pSimple = CDustParticle::Create( "dust" );
 	pSimple->SetSortOrigin( origin );
 
+	// Three types of particle, ideally we want 4 of each.
+	float fNumParticles = 4.0f * g_pParticleSystemMgr->ParticleThrottleScaling();
+	int nParticles1 = (int)( 0.50f + fNumParticles );
+	int nParticles2 = (int)( 0.83f + fNumParticles );		// <-- most visible particle type.
+	int nParticles3 = (int)( 0.17f + fNumParticles );
+
 	SimpleParticle	*pParticle;
 
 	Vector	color;
@@ -870,9 +1098,14 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 
 	GetColorForSurface( tr, &color );
 
+	// To get a decent spread even when scaling down the number of particles...
+	const static int nParticleIdArray[4] = {3,1,2,0};
+
 	int i;
-	for ( i = 0; i < 4; i++ )
+	for ( i = 0; i < nParticles1; i++ )
 	{
+		int nId = nParticleIdArray[i];
+
 		pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_Mat_DustPuff[0], origin );
 
 		if ( pParticle != NULL )
@@ -885,7 +1118,7 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 			
 			VectorNormalize( pParticle->m_vecVelocity );
 
-			float	fForce = random->RandomFloat( 250, 500 ) * i;
+			float	fForce = random->RandomFloat( 250, 500 ) * nId;
 
 			// scaled
 			pParticle->m_vecVelocity *= fForce * flScale;
@@ -897,7 +1130,7 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 			pParticle->m_uchColor[2]	= MIN( 1.0f, color[2] * colorRamp ) * 255.0f;
 			
 			// scaled
-			pParticle->m_uchStartSize	= ( unsigned char )( flScale * random->RandomInt( 3, 4 ) * (i+1) );
+			pParticle->m_uchStartSize	= ( unsigned char )( flScale * random->RandomInt( 3, 4 ) * (nId+1) );
 
 			// scaled
 			pParticle->m_uchEndSize		= ( unsigned char )( flScale * pParticle->m_uchStartSize * 4 );
@@ -911,8 +1144,10 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 	}			
 
 	//Dust specs
-	for ( i = 0; i < 4; i++ )
+	for ( i = 0; i < nParticles2; i++ )
 	{
+		int nId = nParticleIdArray[i];
+
 		pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_Mat_BloodPuff[0], origin );
 
 		if ( pParticle != NULL )
@@ -925,7 +1160,7 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 			
 			VectorNormalize( pParticle->m_vecVelocity );
 
-			float	fForce = random->RandomFloat( 250, 500 ) * i;
+			float	fForce = random->RandomFloat( 250, 500 ) * nId;
 
 			pParticle->m_vecVelocity *= fForce;
 			
@@ -935,7 +1170,7 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 			pParticle->m_uchColor[1]	= MIN( 1.0f, color[1] * colorRamp ) * 255.0f;
 			pParticle->m_uchColor[2]	= MIN( 1.0f, color[2] * colorRamp ) * 255.0f;
 			
-			pParticle->m_uchStartSize	= random->RandomInt( 2, 4 ) * (i+1);
+			pParticle->m_uchStartSize	= random->RandomInt( 2, 4 ) * (nId+1);
 			pParticle->m_uchEndSize		= pParticle->m_uchStartSize * 2;
 			
 			pParticle->m_uchStartAlpha	= 255;
@@ -947,8 +1182,10 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 	}
 
 	//Impact hit
-	for ( i = 0; i < 4; i++ )
+	for ( i = 0; i < nParticles3; i++ )
 	{
+		//int nId = nParticleIdArray[i];
+
 		pParticle = (SimpleParticle *) pSimple->AddParticle( sizeof( SimpleParticle ), g_Mat_DustPuff[0], origin );
 
 		if ( pParticle != NULL )
@@ -989,6 +1226,10 @@ void FX_DustImpact( const Vector &origin, trace_t *tr, float flScale )
 	}			
 }
 
+#ifdef _XBOX
+extern PMaterialHandle g_Material_Spark;
+#endif // _XBOX
+
 //-----------------------------------------------------------------------------
 // Purpose: 
 // Input  : &pos - 
@@ -1007,7 +1248,7 @@ void FX_GaussExplosion( const Vector &pos, const Vector &dir, int type )
 
 	int i;
 
-#if defined(_GAMECONSOLE)
+#if defined(_XBOX) || defined(_X360)
 
 	//
 	// XBox version

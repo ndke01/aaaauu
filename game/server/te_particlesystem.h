@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
 //
@@ -26,7 +26,7 @@ public:
 		m_vecOrigin.GetForModify().Init();
 	}
 
-	CNetworkVectorXYZ( m_vecOrigin );
+	CNetworkVector( m_vecOrigin );
 };
 
 

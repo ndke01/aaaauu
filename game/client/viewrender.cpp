@@ -35,6 +35,7 @@
 #include "engine/IStaticPropMgr.h"
 #include "engine/ivdebugoverlay.h"
 #include "c_pixel_visibility.h"
+#include "clienteffectprecachesystem.h"
 #include "c_rope.h"
 #include "c_effects.h"
 #include "smoke_fog_overlay.h"
@@ -769,41 +770,43 @@ static void SetClearColorToFogColor()
 //-----------------------------------------------------------------------------
 
 #ifdef HL2_CLIENT_DLL
-PRECACHE_REGISTER_BEGIN( GLOBAL, PrecacheViewRender )
-	PRECACHE( MATERIAL, "scripted/intro_screenspaceeffect" )
-PRECACHE_REGISTER_END()
+CLIENTEFFECT_REGISTER_BEGIN( PrecacheViewRender )
+	CLIENTEFFECT_MATERIAL( "scripted/intro_screenspaceeffect" )
+CLIENTEFFECT_REGISTER_END()
 #endif
 
-PRECACHE_REGISTER_BEGIN( GLOBAL, PrecachePostProcessingEffects )
-	PRECACHE( MATERIAL, "dev/blurfiltery_and_add_nohdr" )
-	PRECACHE( MATERIAL, "dev/blurfilterx" )
-	PRECACHE( MATERIAL, "dev/blurfilterx_nohdr" )
-	PRECACHE( MATERIAL, "dev/blurfiltery" )
-	PRECACHE( MATERIAL, "dev/blurfiltery_nohdr" )
-	PRECACHE( MATERIAL, "dev/blurfiltery_nohdr_clear" )
-	PRECACHE( MATERIAL, "dev/bloomadd" )
-	PRECACHE( MATERIAL, "dev/downsample" )
-	PRECACHE( MATERIAL, "dev/downsample_non_hdr" )
-	PRECACHE( MATERIAL, "dev/no_pixel_write" )
-	PRECACHE( MATERIAL, "dev/lumcompare" )
-	PRECACHE( MATERIAL, "dev/floattoscreen_combine" )
-	PRECACHE( MATERIAL, "dev/copyfullframefb_vanilla" )
-	PRECACHE( MATERIAL, "dev/copyfullframefb" )
-	PRECACHE( MATERIAL, "dev/engine_post" )
-	PRECACHE( MATERIAL, "dev/motion_blur" )
-	PRECACHE( MATERIAL, "dev/upscale" )
-	PRECACHE( MATERIAL, "dev/fade_blur" )
+CLIENTEFFECT_REGISTER_BEGIN( PrecachePostProcessingEffects )
+	CLIENTEFFECT_MATERIAL ( "dev/blurfiltery_and_add_nohdr" )
+	CLIENTEFFECT_MATERIAL ( "dev/blurfilterx" )
+	CLIENTEFFECT_MATERIAL ( "dev/blurfilterx_nohdr" )
+	CLIENTEFFECT_MATERIAL ( "dev/blurfiltery" )
+	CLIENTEFFECT_MATERIAL ( "dev/blurfiltery_nohdr" )
+	CLIENTEFFECT_MATERIAL ( "dev/blurfiltery_nohdr_clear" )
+	CLIENTEFFECT_MATERIAL ( "dev/bloomadd" )
+	CLIENTEFFECT_MATERIAL ( "dev/clearalpha" )
+	CLIENTEFFECT_MATERIAL ( "dev/downsample" )
+	CLIENTEFFECT_MATERIAL ( "dev/downsample_non_hdr" )
+	CLIENTEFFECT_MATERIAL ( "dev/no_pixel_write" )
+	CLIENTEFFECT_MATERIAL ( "dev/lumcompare" )
+	CLIENTEFFECT_MATERIAL ( "dev/floattoscreen_combine" )
+	CLIENTEFFECT_MATERIAL ( "dev/copyfullframefb_vanilla" )
+	CLIENTEFFECT_MATERIAL ( "dev/copyfullframefb" )
+	CLIENTEFFECT_MATERIAL ( "dev/engine_post" )
+	CLIENTEFFECT_MATERIAL ( "dev/motion_blur" )
+	CLIENTEFFECT_MATERIAL ( "dev/depth_of_field" )
+	CLIENTEFFECT_MATERIAL ( "dev/upscale" )
+	CLIENTEFFECT_MATERIAL ( "dev/fade_blur" )
 
 #ifdef TF_CLIENT_DLL
-	PRECACHE( MATERIAL, "dev/pyro_blur_filter_y" )
-	PRECACHE( MATERIAL, "dev/pyro_blur_filter_x" )
-	PRECACHE( MATERIAL, "dev/pyro_dof" )
-	PRECACHE( MATERIAL, "dev/pyro_vignette_border" )
-	PRECACHE( MATERIAL, "dev/pyro_vignette" )
-	PRECACHE( MATERIAL, "dev/pyro_post" )
+	CLIENTEFFECT_MATERIAL( "dev/pyro_blur_filter_y" )
+	CLIENTEFFECT_MATERIAL( "dev/pyro_blur_filter_x" )
+	CLIENTEFFECT_MATERIAL( "dev/pyro_dof" )
+	CLIENTEFFECT_MATERIAL( "dev/pyro_vignette_border" )
+	CLIENTEFFECT_MATERIAL( "dev/pyro_vignette" )
+	CLIENTEFFECT_MATERIAL( "dev/pyro_post" )
 #endif
-	
-PRECACHE_REGISTER_END( )
+
+CLIENTEFFECT_REGISTER_END_CONDITIONAL( engine->GetDXSupportLevel() >= 90 )
 
 //-----------------------------------------------------------------------------
 // Accessors to return the current view being rendered
@@ -4189,10 +4192,8 @@ void CRendering3dView::DrawOpaqueRenderables( ERenderDepthMode DepthMode )
 	//
 	// Ropes and particles
 	//
-	CMatRenderContextPtr pRenderContext( materials );
-	RopeManager()->DrawRenderCache( pRenderContext, DepthMode );
-
-	g_pParticleSystemMgr->DrawRenderCache( pRenderContext, (DepthMode == DEPTH_MODE_SHADOW) ? true : false );
+	RopeManager()->DrawRenderCache( DepthMode );
+	g_pParticleSystemMgr->DrawRenderCache( DepthMode );
 }
 
 

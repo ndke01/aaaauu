@@ -795,10 +795,9 @@ void CBaseCombatWeapon::Precache( void )
 	const char *pszTracerName = GetTracerType();
 	if ( pszTracerName && pszTracerName[0] )
 	{
-		PrecacheEffect( pszTracerName );
+		PrecacheParticleSystem( pszTracerName );
 	}
 
-	PrecacheEffect( "ParticleTracer" );
 	PrecacheParticleSystem( "weapon_tracers" );
 }
 

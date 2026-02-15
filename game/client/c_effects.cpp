@@ -18,6 +18,7 @@
 #include "c_world.h"
 #include "iviewrender.h"
 #include "engine/ivdebugoverlay.h"
+#include "clienteffectprecachesystem.h"
 #include "collisionutils.h"
 #include "tier0/vprof.h"
 #include "viewrender.h"
@@ -54,19 +55,10 @@ ConVar r_RainProfile( "r_RainProfile", "0", FCVAR_CHEAT, "Enable/disable rain pr
 
 
 //Precahce the effects
-PRECACHE_REGISTER_BEGIN( GLOBAL, PrecachePrecipitation )
-	PRECACHE( MATERIAL, "particle/rain" )
-	PRECACHE( MATERIAL, "particle/snow" )
-	PRECACHE( PARTICLE_SYSTEM, "rain_storm" )
-	PRECACHE( PARTICLE_SYSTEM, "rain_storm_screen" )
-	PRECACHE( PARTICLE_SYSTEM, "rain_storm_outer" )
-	PRECACHE( PARTICLE_SYSTEM, "rain" )
-	PRECACHE( PARTICLE_SYSTEM, "rain_outer" )
-	PRECACHE( PARTICLE_SYSTEM, "ash" )
-	PRECACHE( PARTICLE_SYSTEM, "ash_outer" )
-	PRECACHE( PARTICLE_SYSTEM, "snow" )
-	PRECACHE( PARTICLE_SYSTEM, "snow_outer" )
-PRECACHE_REGISTER_END()
+CLIENTEFFECT_REGISTER_BEGIN( PrecachePrecipitation )
+CLIENTEFFECT_MATERIAL( "particle/rain" )
+CLIENTEFFECT_MATERIAL( "particle/snow" )
+CLIENTEFFECT_REGISTER_END()
 
 //-----------------------------------------------------------------------------
 // Precipitation particle type
