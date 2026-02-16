@@ -496,8 +496,6 @@ void CParticleSystemDefinition::ParseOperators(
 				ops[i]->UnpackIntoStructure( pNewRef, flist[j]->GetClassSize(), pUnpack );
 			}
 			pNewRef->InitParams( this, pElement );
-			pNewRef->CheckForFastPath();
-
 			m_nAttributeReadMask |= pNewRef->GetReadAttributes();
 			m_nControlPointReadMask |= pNewRef->GetReadControlPointMask();
 
@@ -534,7 +532,7 @@ void CParticleSystemDefinition::ParseOperators(
 		if ( !bFound )
 		{
 			if ( flist.Count() )							// don't warn if no ops of that type defined (server)
-				DevWarning( "Didn't find particle function %s\n", pOpName );
+				Warning( "Didn't find particle function %s\n", pOpName );
 		}
 	}
 }
@@ -1044,7 +1042,6 @@ void CParticleCollection::Init( CParticleSystemDefinition *pDef, float flDelay, 
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_PARTICLE_ID, 0 );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_YAW, 0 );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_ALPHA2, 1.0f );
-	SetAttributeToConstant( PARTICLE_ATTRIBUTE_PITCH, 0.0f );
 
 	// Offset the child in time
 	m_flCurTime = -flDelay;
@@ -1645,12 +1642,6 @@ bool CParticleCollection::CheckIfOperatorShouldRun(
 	CParticleOperatorInstance const * pOp ,
 	float *pflCurStrength)
 {
-	if ( pOp->m_bStrengthFastPath )
-	{
-		if ( pflCurStrength )
-			*pflCurStrength = 1.0;
-		return true;
-	}
 	float flTime=m_flCurTime;
 	if ( pOp->m_flOpFadeOscillatePeriod > 0.0 )
 	{
@@ -1664,23 +1655,7 @@ bool CParticleCollection::CheckIfOperatorShouldRun(
 		*pflCurStrength = flStrength;
 	return ( flStrength > 0.0 );
 }
-void CParticleOperatorInstance::CheckForFastPath( void )
-{
-	// store away whether this operator has any of the operator modulation params set (most ops dont)
-	if (
-		( m_flOpStartFadeInTime == 0. ) &&
-		( m_flOpEndFadeOutTime == 0. ) &&
-		( m_flOpStartFadeOutTime == 0. ) &&
-		( m_flOpEndFadeOutTime == 0. ) )
-	{
-		m_bStrengthFastPath = true;
-	}
-	else
-	{
-		m_bStrengthFastPath = false;
-	}
 
-}
 
 //-----------------------------------------------------------------------------
 // Restarts a particle system
@@ -2914,11 +2889,6 @@ public:
 		ptr->fraction = 1.0;								// no hit
 	}
 
-	virtual bool IsPointInSolid( const Vector& vecPos, const int nContentsMask )
-	{
-		return false;
-	}
-
 	virtual void GetRandomPointsOnControllingObjectHitBox( 
 		CParticleCollection *pParticles,
 		int nControlPointNumber, 
@@ -2933,15 +2903,6 @@ public:
 		{
 			pPntsOut[i].Init();
 		}
-	}
-
-	virtual void TraceAgainstRayTraceEnv( 
-		int envnumber,  
-		const FourRays &rays, fltx4 TMin, fltx4 TMax,
-		RayTracingResult *rslt_out, int32 skip_id ) const
-	{
-		rslt_out->HitDistance = Four_Ones;
-		rslt_out->surface_normal.DuplicateVector( vec3_origin );
 	}
 
 	virtual float GetPixelVisibility( int *pQueryHandle, const Vector &vecOrigin, float flScale ) { return 0.0f; }
@@ -3107,7 +3068,7 @@ static const char *s_pParticleFieldNames[MAX_PARTICLE_ATTRIBUTES] =
 
 	NULL,
 	NULL,
-	"Pitch",			// PITCH, 22
+	NULL,
 	NULL,
 
 	NULL,
