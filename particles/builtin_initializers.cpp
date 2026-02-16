@@ -7384,7 +7384,7 @@ void C_INIT_RemapSpeedToScalar::InitNewParticlesBlock( CParticleCollection *pPar
 		while( n_blocks-- )
 		{
 			FourVectors deltaXYZ = *pXYZ;
-            deltaXYZ -= *pPrevXYZ;
+            deltaXYZ.Sub(*pPrevXYZ);
             fltx4 fl4Speed = DivSIMD( deltaXYZ.length(), fl4Dt );
 			fltx4 fl4Output = RemapValClampedSIMD( fl4Speed, fl4InputMin, fl4InputMax, flMin, flMax  );
 			if ( m_bScaleInitialRange )
