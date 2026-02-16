@@ -294,11 +294,7 @@ public:
 		// Deal with static props
 		// NOTE: I could have added static props to a different list and
 		// enumerated them separately, but that would have been less efficient
-<<<<<<< HEAD
-		if ( (validMask & CONTENTS_SOLID) && StaticPropMgr()->IsStaticProp( pCollide->GetEntityHandle() ) )
-=======
 		if ( StaticPropMgr()->IsStaticProp( pCollide->GetEntityHandle() ) )
->>>>>>> d07a8798dcebbd2ca619cb08f6818869b4f5278d
 		{
 			Ray_t ray;
 			trace_t trace;
@@ -390,15 +386,11 @@ int	CEngineTrace::GetPointContents( const Vector &vecAbsPosition, IHandleEntity*
 	
 	m_traceStatCounters[TRACE_STAT_COUNTER_POINTCONTENTS]++;
 	// First check the collision model
-<<<<<<< HEAD
-	int nContents = CM_PointContents( vecAbsPosition, 0 ) & contentsMask;
-=======
 	int nContents = CM_PointContents( vecAbsPosition, 0 );
 	if ( nContents & MASK_CURRENT )
 	{
 		nContents = CONTENTS_WATER;
 	}
->>>>>>> d07a8798dcebbd2ca619cb08f6818869b4f5278d
 	
 	if ( nContents != CONTENTS_SOLID )
 	{
