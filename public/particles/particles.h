@@ -2890,7 +2890,6 @@ private:
 
 	// Default attribute values
 	Color m_ConstantColor;
-	Vector m_ConstantNormal;
 	float m_flConstantRadius;
 	float m_flConstantRotation;
 	float m_flConstantRotationSpeed;
