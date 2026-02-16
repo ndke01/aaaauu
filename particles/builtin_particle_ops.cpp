@@ -2305,7 +2305,7 @@ void C_OP_RemapSpeed::Operate( CParticleCollection *pParticles, float flStrength
 	for ( int i = 0; i < pParticles->m_nPaddedActiveParticles; i++ )
 	{
 		FourVectors fvDelta = *pXYZ;
-        fvDelta -= *pPrevXYZ;
+        fvDelta.Sub( *pPrevXYZ );
         fltx4 fl4Speed = DivSIMD ( fvDelta.length(), fl4Dt );
 		fltx4 fl4Output = RemapValClampedSIMD( fl4Speed, fl4InputMin, fl4InputMax, flMin, flMax  );
 		if ( m_bScaleInitialRange )
@@ -3446,9 +3446,7 @@ void C_OP_VelocityDecay::Operate( CParticleCollection *pParticles, float flStren
 
 	for ( int i = 0; i < nLimit; i+= 4 )
 	{
-		FourVectors fvDiff = *pXYZ;
-        fvDiff -= *pPrevXYZ;
-        fltx4 fl4KillMask = CmpLeSIMD( MulSIMD ( fvDiff.length(), fl4Dt ), fl4MinVelocity );
+		fltx4 fl4KillMask = CmpLeSIMD( MulSIMD ( (*pXYZ - *pPrevXYZ).length(), fl4Dt ), fl4MinVelocity );
 
 		if ( IsAnyNegative( fl4KillMask ) )
 		{
@@ -5833,7 +5831,7 @@ void C_OP_PercentageBetweenCPs::Operate( CParticleCollection *pParticles, float 
 	fvControlPoint1.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nStartCP ) );
 	fvControlpoint2.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nEndCP ) );
 	FourVectors fvDelta = fvControlPoint1;
-    fvDelta -= fvControlpoint2;
+    fvDelta.Sub( fvControlpoint2 );
 	fltx4 fl4Distance = fvDelta.length();
 	fltx4 fl4InputMin = ReplicateX4( m_flInputMin );
 	fltx4 fl4InputMax = ReplicateX4( m_flInputMax );
@@ -5976,7 +5974,7 @@ void C_OP_PercentageBetweenCPsVector::Operate( CParticleCollection *pParticles, 
 	fvControlPoint1.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nStartCP ) );
 	fvControlpoint2.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nEndCP ) );
 	FourVectors fvDelta = fvControlPoint1;
-    fvDelta -= fvControlpoint2;
+    fvDelta.Sub( fvControlpoint2 );
 	fltx4 fl4Distance = fvDelta.length();
 	fltx4 fl4InputMin = ReplicateX4( m_flInputMin );
 	fltx4 fl4InputMax = ReplicateX4( m_flInputMax );
@@ -7935,9 +7933,7 @@ void C_OP_MovementRotateParticleAroundAxis::Operate( CParticleCollection *pParti
 	{
 		FourVectors fvCurPos = *pXYZ;
         fvCurPos -= fvCPPos;
-
-        FourVectors fvPrevPos = *pPrevXYZ;
-        fvPrevPos -= fvCPPos;
+		FourVectors fvPrevPos = *pPrevXYZ - fvCPPos;
 
 		fvCurPos.RotateBy( matRot );
 		fvPrevPos.RotateBy( matRot );
