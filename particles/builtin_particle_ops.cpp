@@ -7932,33 +7932,32 @@ void C_OP_MovementRotateParticleAroundAxis::Operate( CParticleCollection *pParti
 
 	int nCtr = pParticles->m_nPaddedActiveParticles;
 	do 
-	{ 
+	{
 		FourVectors fvCurPos = *pXYZ;
 		fvCurPos -= fvCPPos;
 
 		FourVectors fvPrevPos = *pPrevXYZ;
 		fvPrevPos -= fvCPPos;
 
-		fvCurPos.RotateBy( matRot );
-		fvPrevPos.RotateBy( matRot );
+		fvCurPos.x = MinSIMD( MaxSIMD( fvCurPos.x, fl4MinX ), fl4MaxX );
+		fvCurPos.y = MinSIMD( MaxSIMD( fvCurPos.y, fl4MinY ), fl4MaxY );
+		fvCurPos.z = MinSIMD( MaxSIMD( fvCurPos.z, fl4MinZ ), fl4MaxZ );
 
-		FourVectors fvDiffCur = fvCPPos;
-		fvDiffCur -= *pXYZ;
-		fvCurPos += fvDiffCur;
+		FourVectors fvDelta = fvCPPos;
+		fvDelta -= *pXYZ; 
+		fvCurPos += fvDelta;
 
-		fvCurPos *= fl4Strength;
-		*pXYZ += fvCurPos;
+		FourVectors fvDeltaPrev = fvCPPos;
+		fvDeltaPrev -= *pPrevXYZ;
+		fvPrevPos += fvDeltaPrev;
 
-		FourVectors fvDiffPrev = fvCPPos;
-		fvDiffPrev -= *pPrevXYZ;
-		fvPrevPos += fvDiffPrev;
+		*pXYZ = fvCurPos;
+		*pPrevXYZ = fvPrevPos;
 
-		fvPrevPos *= fl4Strength;
-		*pPrevXYZ += fvPrevPos;
-
-		++pXYZ;
-		++pPrevXYZ;
-	} while ( --nCtr );
+		pXYZ += nXYZStride;
+		pPrevXYZ += nPrevXYZStride;
+		nCtr -= 4;
+	} while ( nCtr > 0 );
 
 };
 
