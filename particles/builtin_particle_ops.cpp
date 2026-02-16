@@ -552,12 +552,12 @@ void C_OP_FadeAndKillForTracers::Operate( CParticleCollection *pParticles, float
 			FourVectors fvPreviousPosition = *pPreviousPosition;
 
 			FourVectors fvDelta = fvPosition;
-            fvDelta -= fvPreviousPosition;
+            fvDelta.Sub( fvPreviousPosition );
 
             FourVectors fvInterpolatedPosition;
-            fvInterpolatedPosition.x = MaddSIMD( fvDelta.x, fl4FractionalTime, fvPreviousPosition.x );
-            fvInterpolatedPosition.y = MaddSIMD( fvDelta.y, fl4FractionalTime, fvPreviousPosition.y );
-            fvInterpolatedPosition.z = MaddSIMD( fvDelta.z, fl4FractionalTime, fvPreviousPosition.z );
+            fvInterpolatedPosition.x = Madd( fvDelta.x, fl4FractionalTime, fvPreviousPosition.x );
+            fvInterpolatedPosition.y = Madd( fvDelta.y, fl4FractionalTime, fvPreviousPosition.y );
+            fvInterpolatedPosition.z = Madd( fvDelta.z, fl4FractionalTime, fvPreviousPosition.z );
 
 			CM128AttributeIterator pTrailLength( PARTICLE_ATTRIBUTE_TRAIL_LENGTH, pParticles );
 			fltx4 fl4OldTrailLength = *pTrailLength;
@@ -7931,8 +7931,7 @@ void C_OP_MovementRotateParticleAroundAxis::Operate( CParticleCollection *pParti
 	int nCtr = pParticles->m_nPaddedActiveParticles;
 	do 
 	{
-		FourVectors fvCurPos = *pXYZ;
-        fvCurPos -= fvCPPos;
+		FourVectors fvCurPos = *pXYZ - fvCPPos;
 		FourVectors fvPrevPos = *pPrevXYZ - fvCPPos;
 
 		fvCurPos.RotateBy( matRot );
