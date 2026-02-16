@@ -72,25 +72,8 @@ CRagdollBoogie *CRagdollBoogie::Create( CBaseEntity *pTarget, float flMagnitude,
 //-----------------------------------------------------------------------------
 // Spawn
 //-----------------------------------------------------------------------------
-void CRagdollBoogie::Precache()
-{
-	BaseClass::Precache();
-
-	PrecacheEffect( "TeslaHitboxes" );
-
-#ifdef HL2_EPISODIC
-	PrecacheScriptSound( "RagdollBoogie.Zap" );
-#endif
-}
-
-
-//-----------------------------------------------------------------------------
-// Spawn
-//-----------------------------------------------------------------------------
 void CRagdollBoogie::Spawn()
 {
-	Precache();
-
 	BaseClass::Spawn();
 
 	SetThink( &CRagdollBoogie::BoogieThink );

@@ -1,4 +1,4 @@
-//========= Copyright © 1996-2005, Valve Corporation, All rights reserved. ============//
+//========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
 //
@@ -32,7 +32,7 @@ public:
 
 protected:
 
-	explicit CLocalSpaceEmitter( const char *pDebugName );
+	CLocalSpaceEmitter( const char *pDebugName );
 
 	ClientEntityHandle_t m_hEntity;
 	int	m_nAttachment;

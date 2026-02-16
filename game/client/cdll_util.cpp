@@ -403,7 +403,7 @@ int UTIL_PrecacheDecal( const char *name, bool preload )
 	return effects->Draw_DecalIndexFromName( (char*)name );
 }
 
-extern int g_sModelIndexSmoke;
+extern short g_sModelIndexSmoke;
 
 void UTIL_Smoke( const Vector &origin, const float scale, const float framerate )
 {
@@ -1340,20 +1340,4 @@ bool UTIL_HasLoadedAnyMap()
 		return false;
 
 	return g_pFullFileSystem->FileExists( szFilename, "MOD" );
-}
-
-void UTIL_ClearTrace( trace_t &trace )
-{
-	memset( &trace, 0, sizeof( trace ) );
-	trace.fraction = 1.f;
-	trace.fractionleftsolid = 0;
-	trace.surface = g_NullSurface;
-}
-
-//-----------------------------------------------------------------------------
-// Also in cdll so linked libs can extern it
-//-----------------------------------------------------------------------------
-bool UTIL_IsDedicatedServer( void )
-{
-	return false;
 }

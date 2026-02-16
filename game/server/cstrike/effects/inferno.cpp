@@ -562,7 +562,7 @@ CInferno::ECreateFireResult_t CInferno::CreateFire( const Vector &pos, const Vec
 	bool overWater = false;
 
 	trace_t tr;
-	int contents = enginetrace->GetPointContents( pos, MASK_WATER );
+	int contents = enginetrace->GetPointContents( pos );
 	if ( contents & ( CONTENTS_WATER | CONTENTS_SLIME ) )
 	{
 		Vector fireHeight( 0, 0, 30.0f );

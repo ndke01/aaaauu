@@ -1,4 +1,4 @@
-//===== Copyright � 1996-2006, Valve Corporation, All rights reserved. ======//
+//========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: sheet code for particles and other sprite functions
 //
@@ -52,9 +52,6 @@ struct CWorldCollideContextData
 	void CalculatePlanes( CParticleCollection *pParticles, int nCollisionMode, int nCollisionGroupNumber,
 						  Vector const *pCpOffset = NULL, float flMovementTolerance = 0.  );
 };
-
-// This is defined in the owner DLL
-extern bool UTIL_IsDedicatedServer( void );
 
 #endif // PARTICLES_INTERNAL_H	
 

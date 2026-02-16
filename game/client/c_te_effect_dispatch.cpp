@@ -1,4 +1,4 @@
-//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
+//========= Copyright Valve Corporation, All rights reserved. ============//
 //
 // Purpose: 
 //
@@ -11,10 +11,9 @@
 #include "networkstringtable_clientdll.h"
 #include "effect_dispatch_data.h"
 #include "c_te_effect_dispatch.h"
-#include "tier1/keyvalues.h"
+#include "tier1/KeyValues.h"
 #include "toolframework_client.h"
 #include "tier0/vprof.h"
-#include "particles_new.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -27,9 +26,6 @@ CClientEffectRegistration *CClientEffectRegistration::s_pHead = NULL;
 
 CClientEffectRegistration::CClientEffectRegistration( const char *pEffectName, ClientEffectCallback fn )
 {
-	AssertMsg1( pEffectName[0] != '\"', "Error: Effect %s. "
-		"Remove quotes around the effect name in DECLARE_CLIENT_EFFECT.\n", pEffectName );
-
 	m_pEffectName = pEffectName;
 	m_pFunction = fn;
 	m_pNext = s_pHead;
@@ -74,34 +70,19 @@ C_TEEffectDispatch::~C_TEEffectDispatch( void )
 //-----------------------------------------------------------------------------
 void DispatchEffectToCallback( const char *pEffectName, const CEffectData &m_EffectData )
 {
-	// Built a faster lookup
-	static CUtlStringMap< CClientEffectRegistration* > map;
-	static bool bInitializedMap = false;
-	if ( !bInitializedMap )
-	{
-		for ( CClientEffectRegistration *pReg = CClientEffectRegistration::s_pHead; pReg; pReg = pReg->m_pNext )
-		{
-			// If the name matches, call it
-			if ( map.Defined( pReg->m_pEffectName ) )
-			{
-				Warning( "Encountered multiple different effects with the same name \"%s\"!\n", pReg->m_pEffectName );
-				continue;
-			}
-
-			map[ pReg->m_pEffectName ] = pReg;
-		}
-		bInitializedMap = true;
-	}
-
 	// Look through all the registered callbacks
-	UtlSymId_t nSym = map.Find( pEffectName );
-	if ( nSym == UTL_INVAL_SYMBOL )
+	for ( CClientEffectRegistration *pReg = CClientEffectRegistration::s_pHead; pReg; pReg = pReg->m_pNext )
 	{
-		Warning("DispatchEffect: effect \"%s\" not found on client\n", pEffectName );
-		return;
+		// If the name matches, call it
+		if ( Q_stricmp( pReg->m_pEffectName, pEffectName ) == 0 )
+		{
+			pReg->m_pFunction( m_EffectData );
+			return;
+		}
 	}
 
-	map[nSym]->m_pFunction( m_EffectData );
+	DevMsg("DispatchEffect: effect '%s' not found on client\n", pEffectName );
+
 }
 
 
@@ -183,32 +164,26 @@ IMPLEMENT_CLIENTCLASS_EVENT_DT( C_TEEffectDispatch, DT_TEEffectDispatch, CTEEffe
 END_RECV_TABLE()
 
 //-----------------------------------------------------------------------------
-// Client version of dispatch effect, for predicted weapons
+// Purpose: Clientside version
 //-----------------------------------------------------------------------------
-void DispatchEffect( IRecipientFilter& filter, float delay, const char *pName, const CEffectData &data )
+void TE_DispatchEffect( IRecipientFilter& filter, float delay, const Vector &pos, const char *pName, const CEffectData &data )
 {
-	if ( !te->SuppressTE( filter ) )
-	{
-		DispatchEffectToCallback( pName, data );
-		RecordEffect( pName, data );
-	}
+	DispatchEffectToCallback( pName, data );
+	RecordEffect( pName, data );
 }
 
+// Client version of dispatch effect, for predicted weapons
 void DispatchEffect( const char *pName, const CEffectData &data )
 {
 	CPASFilter filter( data.m_vOrigin );
-	if ( !te->SuppressTE( filter ) )
-	{
-		DispatchEffectToCallback( pName, data );
-		RecordEffect( pName, data );
-	}
+	te->DispatchEffect( filter, 0.0, data.m_vOrigin, pName, data );
 }
 
 
 //-----------------------------------------------------------------------------
 // Playback
 //-----------------------------------------------------------------------------
-void DispatchEffect( IRecipientFilter& filter, float delay, KeyValues *pKeyValues )
+void TE_DispatchEffect( IRecipientFilter& filter, float delay, KeyValues *pKeyValues )
 {
 	CEffectData data;
 	data.m_nMaterial = 0;
@@ -238,31 +213,9 @@ void DispatchEffect( IRecipientFilter& filter, float delay, KeyValues *pKeyValue
 
 	// NOTE: Ptrs are our way of indicating it's an entindex
 	ClientEntityHandle_t hWorld = ClientEntityList().EntIndexToHandle( 0 );
-	data.m_hEntity = ClientEntityHandle_t::UnsafeFromIndex( size_cast< int >( (intp) pKeyValues->GetPtr( "entindex", ( void* )(intp)hWorld.ToInt() ) ) );
+	data.m_hEntity = (intp)pKeyValues->GetPtr( "entindex", (void*)(intp)hWorld.ToInt() );
 
 	const char *pEffectName = pKeyValues->GetString( "effectname" );
 
-	DispatchEffect( filter, 0.0f, pEffectName, data );
+	TE_DispatchEffect( filter, 0.0f, data.m_vOrigin, pEffectName, data );
 }
-
-
-//-----------------------------------------------------------------------------
-// Purpose: Displays an error effect in case of missing precache
-//-----------------------------------------------------------------------------
-void ErrorEffectCallback( const CEffectData &data )
-{
-	CSmartPtr<CNewParticleEffect> pEffect = CNewParticleEffect::Create( NULL, "error" );
-	if ( pEffect->IsValid() )
-	{
-		pEffect->SetSortOrigin( data.m_vOrigin );
-		pEffect->SetControlPoint( 0, data.m_vOrigin );
-		pEffect->SetControlPoint( 1, data.m_vStart );
-		Vector vecForward, vecRight, vecUp;
-		AngleVectors( data.m_vAngles, &vecForward, &vecRight, &vecUp );
-		pEffect->SetControlPointOrientation( 0, vecForward, vecRight, vecUp );
-	}
-}
-
-DECLARE_CLIENT_EFFECT_BEGIN( Error, ErrorEffectCallback )
-	PRECACHE( PARTICLE_SYSTEM, "error" )
-DECLARE_CLIENT_EFFECT_END()
