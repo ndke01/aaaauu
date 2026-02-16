@@ -551,13 +551,7 @@ void C_OP_FadeAndKillForTracers::Operate( CParticleCollection *pParticles, float
 			FourVectors fvPosition = *pPosition;
 			FourVectors fvPreviousPosition = *pPreviousPosition;
 
-			FourVectors fvDelta = fvPosition;
-            fvDelta.Sub( fvPreviousPosition );
-
-            FourVectors fvInterpolatedPosition;
-            fvInterpolatedPosition.x = Madd( fvDelta.x, fl4FractionalTime, fvPreviousPosition.x );
-            fvInterpolatedPosition.y = Madd( fvDelta.y, fl4FractionalTime, fvPreviousPosition.y );
-            fvInterpolatedPosition.z = Madd( fvDelta.z, fl4FractionalTime, fvPreviousPosition.z );
+			FourVectors fvInterpolatedPosition = Madd( fvPosition - fvPreviousPosition, fl4FractionalTime, fvPreviousPosition );
 
 			CM128AttributeIterator pTrailLength( PARTICLE_ATTRIBUTE_TRAIL_LENGTH, pParticles );
 			fltx4 fl4OldTrailLength = *pTrailLength;
@@ -565,9 +559,7 @@ void C_OP_FadeAndKillForTracers::Operate( CParticleCollection *pParticles, float
 
 			C4VAttributeWriteIterator pWritePosition( PARTICLE_ATTRIBUTE_XYZ, pParticles );
 			CM128AttributeWriteIterator pWriteTrailLength( PARTICLE_ATTRIBUTE_TRAIL_LENGTH, pParticles );
-			fvInterpolatedPosition.x = MaskedAssign( fl4UpdateMask, fvInterpolatedPosition.x, fvPosition.x );
-            fvInterpolatedPosition.y = MaskedAssign( fl4UpdateMask, fvInterpolatedPosition.y, fvPosition.y );
-            fvInterpolatedPosition.z = MaskedAssign( fl4UpdateMask, fvInterpolatedPosition.z, fvPosition.z );
+			fvInterpolatedPosition = MaskedAssign( fl4UpdateMask, fvInterpolatedPosition, fvPosition );
 			fl4TrailLength = MaskedAssign( fl4UpdateMask, fl4TrailLength, fl4OldTrailLength );
 			*pWritePosition = fvInterpolatedPosition;
 			*pWriteTrailLength = fl4TrailLength;
@@ -2304,9 +2296,7 @@ void C_OP_RemapSpeed::Operate( CParticleCollection *pParticles, float flStrength
 
 	for ( int i = 0; i < pParticles->m_nPaddedActiveParticles; i++ )
 	{
-		FourVectors fvDelta = *pXYZ;
-        fvDelta.Sub( *pPrevXYZ );
-        fltx4 fl4Speed = DivSIMD ( fvDelta.length(), fl4Dt );
+		fltx4 fl4Speed = DivSIMD ( (*pXYZ - *pPrevXYZ).length(), fl4Dt );
 		fltx4 fl4Output = RemapValClampedSIMD( fl4Speed, fl4InputMin, fl4InputMax, flMin, flMax  );
 		if ( m_bScaleInitialRange )
 		{
@@ -5830,8 +5820,7 @@ void C_OP_PercentageBetweenCPs::Operate( CParticleCollection *pParticles, float 
 	FourVectors fvControlpoint2;
 	fvControlPoint1.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nStartCP ) );
 	fvControlpoint2.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nEndCP ) );
-	FourVectors fvDelta = fvControlPoint1;
-    fvDelta.Sub( fvControlpoint2 );
+	FourVectors fvDelta = fvControlPoint1 - fvControlpoint2;
 	fltx4 fl4Distance = fvDelta.length();
 	fltx4 fl4InputMin = ReplicateX4( m_flInputMin );
 	fltx4 fl4InputMax = ReplicateX4( m_flInputMax );
@@ -5973,8 +5962,7 @@ void C_OP_PercentageBetweenCPsVector::Operate( CParticleCollection *pParticles, 
 	FourVectors fvControlpoint2;
 	fvControlPoint1.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nStartCP ) );
 	fvControlpoint2.DuplicateVector( pParticles->GetControlPointAtCurrentTime( m_nEndCP ) );
-	FourVectors fvDelta = fvControlPoint1;
-    fvDelta.Sub( fvControlpoint2 );
+	FourVectors fvDelta = fvControlPoint1 - fvControlpoint2;
 	fltx4 fl4Distance = fvDelta.length();
 	fltx4 fl4InputMin = ReplicateX4( m_flInputMin );
 	fltx4 fl4InputMax = ReplicateX4( m_flInputMax );
@@ -6022,9 +6010,7 @@ void C_OP_PercentageBetweenCPsVector::Operate( CParticleCollection *pParticles, 
 		{
 			fltx4 fl4GoodMask = CmpGeSIMD( fl4Perc, fl4InputMin );
 			fl4GoodMask = AndSIMD( fl4GoodMask, CmpLeSIMD( fl4Perc, fl4InputMax ) );
-			pOutField->x = MaskedAssign( fl4GoodMask, fvOutput.x, pOutField->x );
-            pOutField->y = MaskedAssign( fl4GoodMask, fvOutput.y, pOutField->y );
-            pOutField->z = MaskedAssign( fl4GoodMask, fvOutput.z, pOutField->z );
+			*pOutField = MaskedAssign( fl4GoodMask, fvOutput, *pOutField );
 		}
 		else
 		{

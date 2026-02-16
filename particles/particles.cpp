@@ -1119,7 +1119,7 @@ void CParticleCollection::Init( CParticleSystemDefinition *pDef, float flDelay, 
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_ALPHA2, 1.0f );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_PITCH, 0.0f );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_NORMAL, 
-		pDef->m_vConstantNormal.x, pDef->m_vConstantNormal.y, pDef->m_vConstantNormal.z );
+		pDef->m_ConstantNormal.x, pDef->m_ConstantNormal.y, pDef->m_ConstantNormal.z );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_GLOW_RGB, 1.0f, 1.0f, 1.0f );
 	SetAttributeToConstant( PARTICLE_ATTRIBUTE_GLOW_ALPHA, 1.0f );
 
@@ -2746,7 +2746,7 @@ void CParticleCollection::GetControlPointTransformAtTime( int nControlPoint, flo
 
 void CParticleCollection::GetControlPointTransformAtTime( int nControlPoint, float flTime, VMatrix *pMat )
 {
-    GetControlPointTransformAtTime( nControlPoint, flTime, const_cast<matrix3x4_t*>( &pMat->As3x4() ) );
+    GetControlPointTransformAtTime( nControlPoint, flTime, &pMat->As3x4() ); 
     pMat->m[3][0] = 0.0f; pMat->m[3][1] = 0.0f; pMat->m[3][2] = 0.0f; pMat->m[3][3] = 1.0f;
 }
 
