@@ -51,8 +51,10 @@ struct VertexLitGeneric_DX9_Vars_t
 	int m_nEnvmapSaturation;
 	int m_nEnvmapOptional;
 	int m_nAlphaTestReference;
+	int m_nAllowFenceRenderStateHack;
 	int m_nVertexAlphaTest;
 	int m_nFlashlightNoLambert;
+	int m_nLowQualityFlashlightShadows;
 	int m_nFlashlightTexture;
 	int m_nFlashlightTextureFrame;
 
@@ -62,6 +64,7 @@ struct VertexLitGeneric_DX9_Vars_t
 	int m_nSelfIllumFresnelEnabledThisFrame;
 
 	int m_nPhongExponent;
+    int m_nPhongAlbedoBoost;
 	int m_nPhongTint;
 	int m_nPhongAlbedoTint;
 	int m_nPhongExponentTexture;
@@ -73,6 +76,7 @@ struct VertexLitGeneric_DX9_Vars_t
 	int m_nAmbientOnly;
 	int m_nHDRColorScale;
 	int m_nPhong;
+	int m_nForcePhong;
 	int m_nBaseMapAlphaPhongMask;
 	int m_nBaseMapLuminancePhongMask;
 	int m_nEnvmapFresnel;
@@ -130,21 +134,33 @@ struct VertexLitGeneric_DX9_Vars_t
 	int m_nSelfIllumMask;
 	int m_nReceiveFlashlight;
 
+	int m_nAmbientOcclusion;
+
 	int m_nBlendTintByBaseAlpha;
-	int m_nNoTint;
+    int m_nNoTint;
 
 	int m_nTintReplacesBaseColor;
 
+	int m_nDesaturateWithBaseAlpha;
+
+	int m_nAllowDiffuseModulation;
+
+	int m_nEnvMapFresnelMinMaxExp;
+
+	int m_nBaseAlphaEnvMapMaskMinMaxExp;
+	
+	int m_nDisplacementMap;
+
+	int m_nDisplacementWrinkleMap;
+
 	int m_nPhongDisableHalfLambert;
+
+	int m_nDecalTextureCombineMode;
 
 	int m_nEnvMapLightScale;
 	int m_nEnvMapLightScaleMinMax;
-    
-    int m_nPearlescent;
-    
-    int m_nPhongAlbedoBoost;
-    
-    int m_nDecalTextureCombineMode;
+
+	int m_nPearlescent;
 };
 
 void InitParamsVertexLitGeneric_DX9( CBaseVSShader *pShader, IMaterialVar** params, const char *pMaterialName, bool bVertexLitGeneric, VertexLitGeneric_DX9_Vars_t &info );
