@@ -558,7 +558,6 @@ public:
 	virtual void			ServerCmdKeyValues( KeyValues *pKeyValues ) = 0;
 
 	virtual bool			IsSkippingPlayback( void ) = 0;
-	virtual bool			IsLoadingDemo( void ) = 0;
 
 	// Returns true if the engine is playing back a "locally recorded" demo, which includes
 	// both SourceTV and replay demos, since they're recorded locally (on servers), as opposed
