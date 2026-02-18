@@ -1147,11 +1147,11 @@ void CCSBuyMenu::ShowPanel( bool bShow )
 	HideCategory();
 }
 
-bool g_bBuyMenuOpen = false;
-void CCSBuyMenu::SetVisible( bool bState )
+bool g_bBuyMenuOpen = false;
+void CCSBuyMenu::SetVisible( bool bState )
 {
-    BaseClass::SetVisible( bState );
-    g_bBuyMenuOpen = bState;
+    BaseClass::SetVisible( bState );
+    g_bBuyMenuOpen = bState;
 }
 
 void CCSBuyMenu::Update()
