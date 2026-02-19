@@ -1,4 +1,4 @@
-//===== Copyright � 1996-2005, Valve Corporation, All rights reserved. ======//
+//===== Copyright © 1996-2005, Valve Corporation, All rights reserved. ======//
 //
 // Purpose: 
 //
@@ -61,11 +61,31 @@ bool CPrecacheRegister::Init()
 //-----------------------------------------------------------------------------
 void CPrecacheRegister::LevelInitPreEntity()
 {
+	// FIX: Проверка g_pPrecacheSystem перед разыменованием
+	if ( !g_pPrecacheSystem )
+	{
+		Warning( "CPrecacheRegister::LevelInitPreEntity: g_pPrecacheSystem is NULL!\n" );
+		return;
+	}
+
+	// FIX: Проверка g_pPrecacheHandler перед передачей
+	if ( !g_pPrecacheHandler )
+	{
+		Warning( "CPrecacheRegister::LevelInitPreEntity: g_pPrecacheHandler is NULL!\n" );
+		return;
+	}
+
 	COM_TimestampedLog( "LevelInitPreEntity - PreCache - Start" );
 	g_pPrecacheSystem->Cache( g_pPrecacheHandler, GLOBAL, NULL, true );
 	COM_TimestampedLog( "LevelInitPreEntity - PreCache - Finish" );
 
 #ifdef CLIENT_DLL
+	// FIX: Проверка materials перед разыменованием
+	if ( !materials )
+	{
+		Warning( "CPrecacheRegister::LevelInitPreEntity: materials is NULL!\n" );
+		return;
+	}
 	//FIXME: Double check this
 	//Finally, force the cache of these materials
 	COM_TimestampedLog( "LevelInitPreEntity - CacheUsedMaterials - Start" );
@@ -76,7 +96,20 @@ void CPrecacheRegister::LevelInitPreEntity()
 
 void CPrecacheRegister::LevelShutdownPostEntity()
 {
-	// FIXME: How to uncache all resources cached during the course of the level?
+	// FIX: Проверка g_pPrecacheSystem перед разыменованием
+	if ( !g_pPrecacheSystem )
+	{
+		Warning( "CPrecacheRegister::LevelShutdownPostEntity: g_pPrecacheSystem is NULL!\n" );
+		return;
+	}
+
+	// FIX: Проверка g_pPrecacheHandler перед передачей
+	if ( !g_pPrecacheHandler )
+	{
+		Warning( "CPrecacheRegister::LevelShutdownPostEntity: g_pPrecacheHandler is NULL!\n" );
+		return;
+	}
+
 	g_pPrecacheSystem->UncacheAll( g_pPrecacheHandler );
 }
 
@@ -87,11 +120,24 @@ void CPrecacheHandler::CacheResourceFile( const char *pFilename, bool bPrecache 
 {
 	COMPILE_TIME_ASSERT( ARRAYSIZE(s_pPrecacheResourceTypeName) == PRECACHE_RESOURCE_TYPE_COUNT );
 
+	// FIX: Проверка входных указателей
+	if ( !pFilename || pFilename[0] == '\0' )
+	{
+		Warning( "CPrecacheHandler::CacheResourceFile: pFilename is NULL or empty!\n" );
+		return;
+	}
+
+	if ( !g_pFullFileSystem )
+	{
+		Warning( "CPrecacheHandler::CacheResourceFile: g_pFullFileSystem is NULL!\n" );
+		return;
+	}
+
 	KeyValues *pValues = new KeyValues( "ResourceFile" );
 
 	if ( !pValues->LoadFromFile( g_pFullFileSystem, pFilename, "GAME" ) )
 	{
-		Warning( "Can't open %s for client precache info.", pFilename );
+		Warning( "Can't open %s for client precache info.\n", pFilename );
 		pValues->deleteThis();
 		return;
 	}
@@ -101,7 +147,8 @@ void CPrecacheHandler::CacheResourceFile( const char *pFilename, bool bPrecache 
 		const char *pszType = pData->GetName();
 		const char *pszFile = pData->GetString();
 
-		if ( Q_strlen( pszType ) == 0 || Q_strlen( pszFile ) == 0 )
+		// FIX: Дополнительная NULL-проверка перед Q_strlen
+		if ( !pszType || !pszFile || Q_strlen( pszType ) == 0 || Q_strlen( pszFile ) == 0 )
 			continue;
 
 		bool bFoundMatch = false;
@@ -140,6 +187,17 @@ void CPrecacheHandler::PrecacheGameMaterialDecals( bool bPrecache )
 void CPrecacheHandler::CacheResource( PrecacheResourceType_t nType, const char *pName, 
 	bool bPrecache, int *pIndex )
 {
+	// FIX: Проверка pName перед использованием
+	if ( !pName || pName[0] == '\0' )
+	{
+		Warning( "CPrecacheHandler::CacheResource: pName is NULL or empty for type %d!\n", (int)nType );
+		if ( pIndex )
+		{
+			*pIndex = 0;
+		}
+		return;
+	}
+
 	if ( bPrecache )
 	{
 		if ( pIndex )
@@ -163,16 +221,21 @@ void CPrecacheHandler::CacheResource( PrecacheResourceType_t nType, const char *
 		case PARTICLE_MATERIAL:
 			{
 #ifdef CLIENT_DLL
-				void* nIndex = ParticleMgr()->GetPMaterial( pName );
-#else
-				void* nIndex = 0;
-#endif
-				if ( pIndex )
+				// FIX: Проверка ParticleMgr() перед разыменованием
+				// Возвращаемый void* намеренно не сохраняется в int* pIndex
+				// во избежание UB на 64-bit (sizeof(void*) > sizeof(int)).
+				// Вызывающий код должен использовать прямой вызов ParticleMgr()->GetPMaterial()
+				// если ему нужен указатель.
+				if ( ParticleMgr() )
 				{
-					void** pIndexMaterial = (void**)pIndex;
-
-					*pIndexMaterial = nIndex;
+					ParticleMgr()->GetPMaterial( pName );
 				}
+				else
+				{
+					Warning( "CPrecacheHandler::CacheResource: ParticleMgr() is NULL for PARTICLE_MATERIAL \"%s\"!\n", pName );
+				}
+#endif
+				// На сервере PARTICLE_MATERIAL не используется
 			}
 			break;
 
@@ -223,7 +286,15 @@ void CPrecacheHandler::CacheResource( PrecacheResourceType_t nType, const char *
 			break;
 
 		case SHARED:
-			g_pPrecacheSystem->Cache( this, SHARED_SYSTEM, pName, bPrecache );
+			// FIX: Проверка g_pPrecacheSystem перед разыменованием
+			if ( g_pPrecacheSystem )
+			{
+				g_pPrecacheSystem->Cache( this, SHARED_SYSTEM, pName, bPrecache );
+			}
+			else
+			{
+				Warning( "CPrecacheHandler::CacheResource: g_pPrecacheSystem is NULL for SHARED \"%s\"!\n", pName );
+			}
 			break;
 
 		case KV_DEP_FILE:
