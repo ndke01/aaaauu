@@ -12,7 +12,6 @@
 
 #include "utlvector.h"
 #include "utlstring.h"
-#include "ifilelist.h"
 
 //-----------------------------------------------------------------------------
 // Particle attachment methods
@@ -44,15 +43,11 @@ extern int GetAttachTypeFromString( const char *pszString );
 //-----------------------------------------------------------------------------
 // Parse the particle manifest file & register the effects within it
 // Only needs to be called once per game, unless tools change particle definitions
-void ParseParticleEffects( bool bLoadSheets, bool bPrecache );
-void ParseParticleEffectsMap( const char *pMapName, bool bLoadSheets, IFileList *pFilesToReload = NULL ); 
+void ParseParticleEffects( bool bLoadSheets );
 
 // Precaches standard particle systems (only necessary on server)
 // Should be called once per level
 void PrecacheStandardParticleSystems( );
-
-class IFileList;
-void ReloadParticleEffectsInList( IFileList *pFilesToReload );
 
 //-----------------------------------------------------------------------------
 // Particle spawning methods
